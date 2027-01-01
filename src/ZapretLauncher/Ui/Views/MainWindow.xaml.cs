@@ -129,6 +129,8 @@ public partial class MainWindow : Window
 
     public async Task RunStartupPipelineAsync()
     {
+        if (_startupPipelineStarted) return;
+        _startupPipelineStarted = true;
         try
         {
             // 1. first-run setup
