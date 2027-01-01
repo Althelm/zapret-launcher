@@ -89,8 +89,11 @@ public static class ProcessRunner
         return await RunAsync(fileName, args, workDir, cts.Token);
     }
 
+    /// <summary>Synchronous run with a hard timeout so hung tools never freeze the UI.</summary>
+    public const int DefaultTimeoutMs = 15000;
+
     public static Result Run(string fileName, string args, string? workDir = null)
-        => RunAsync(fileName, args, workDir).GetAwaiter().GetResult();
+        => RunAsync(fileName, args, workDir, DefaultTimeoutMs).GetAwaiter().GetResult();
 
     public static void OpenFolder(string path)
     {

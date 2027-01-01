@@ -1,58 +1,108 @@
 using System.Windows;
+using System.Windows.Threading;
 using ZapretLauncher.Core;
+using WF = System.Windows.Forms;
 
 namespace ZapretLauncher.Ui;
 
 public partial class App : Application
 {
     private readonly bool _startInTray;
+    private TrayController? _tray;
 
     public App(bool startInTray)
     {
         _startInTray = startInTray;
     }
 
-    private TrayController? _tray;
+    public TrayController? Tray => _tray;
 
-    protected override async void OnStartup(StartupEventArgs e)
+    protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        CrashReporter.Log("startup", "OnStartup begin");
 
-        var settings = AppSettings.Current;
-        Loc.Instance.Lang = settings.Language;
-        ThemeManager.ApplyTheme(settings.Theme);
+        // surface every UI-thread exception instead of dying silently
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
 
-        _tray = new TrayController();
-        _tray.Initialize();
-
-        var window = new MainWindow(_startInTray);
-        MainWindow = window;
-        if (!_startInTray)
-        {
-            window.Show();
-            window.Activate();
-        }
-        else
-        {
-            window.HideToTray();
-        }
-
-        // background startup pipeline: update check → optional install → ipset/hosts → silent diagnostics
-        await RunStartupPipelineAsync();
-    }
-
-    private async Task RunStartupPipelineAsync()
-    {
+        // 1. settings / language / theme (non-fatal)
         try
         {
-            var main = MainWindow as MainWindow;
-            main?.RunStartupPipelineAsync();
+            var settings = AppSettings.Current;
+            Loc.Instance.Lang = settings.Language;
+            ThemeManager.ApplyTheme(settings.Theme);
         }
         catch (Exception ex)
         {
-            Logger.Error("startup.pipeline", ex);
+            CrashReporter.Report(ex, "startup.settings");
+        }
+
+        // 2. main window FIRST so the user always sees UI (tray may fail below)
+        MainWindow window;
+        try
+        {
+            window = new MainWindow(_startInTray);
+            MainWindow = window;
+            if (!_startInTray)
+            {
+                window.Show();
+                window.Activate();
+            }
+            else
+            {
+                window.HideToTray();
+            }
+            CrashReporter.Log("startup", "main window ready");
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.ShowFatal(ex, "startup.main-window");
+            Shutdown(-1);
+            return;
+        }
+
+        // 3. tray (non-fatal)
+        try
+        {
+            _tray = new TrayController();
+            _tray.Initialize();
+            CrashReporter.Log("startup", "tray ready");
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Report(ex, "startup.tray");
+        }
+
+        // 4. background startup pipeline: setup → update check → silent diagnostics
+        RunStartupPipelineSafe(window);
+    }
+
+    private async void RunStartupPipelineSafe(MainWindow window)
+    {
+        try
+        {
+            await window.RunStartupPipelineAsync();
+            CrashReporter.Log("startup", "pipeline finished");
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Report(ex, "startup.pipeline");
         }
     }
 
-    public TrayController? Tray => _tray;
+    private void OnDispatcherUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        CrashReporter.Report(e.Exception, "dispatcher");
+        e.Handled = true;
+        try
+        {
+            WF.MessageBox.Show(
+                "An unexpected error occurred:" + Environment.NewLine +
+                e.Exception.Message + Environment.NewLine + Environment.NewLine +
+                "Details: " + CrashReporter.CrashLogPath,
+                "Zapret Launcher",
+                WF.MessageBoxButtons.OK, WF.MessageBoxIcon.Warning);
+        }
+        catch { }
+    }
 }
