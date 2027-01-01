@@ -61,11 +61,11 @@ jobs:
           -p:EnableCompressionInSingleFile=true
           -o publish
 
-      - name: Zip release asset
-        run: Compress-Archive -Path publish/* -DestinationPath ZapretLauncher-${{ github.ref_name }}-win-x64.zip
+      - name: Stage release exe (single file, no zip)
+        run: Copy-Item publish/ZapretLauncher.exe "ZapretLauncher-${{ github.ref_name }}-win-x64.exe"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: ZapretLauncher-${{ github.ref_name }}-win-x64.zip
+          files: ZapretLauncher-${{ github.ref_name }}-win-x64.exe
           generate_release_notes: true
