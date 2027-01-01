@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Color x:Key="C_Accent">#22A06B</Color>
+    <Color x:Key="C_Ok">#22A06B</Color>
+    <Color x:Key="C_Warn">#D7A125</Color>
+    <Color x:Key="C_Err">#D64545</Color>
+    <Color x:Key="C_Info">#2E8FC2</Color>
+
+    <SolidColorBrush x:Key="BgSolid" Color="#F4F5F7"/>
+    <SolidColorBrush x:Key="CardBg" Color="#C8FFFFFF"/>
+    <SolidColorBrush x:Key="CardBgSolid" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="CardHover" Color="#E8FFFFFF"/>
+    <SolidColorBrush x:Key="SidebarBg" Color="#88F2F3F6"/>
+    <SolidColorBrush x:Key="Stroke" Color="#D9DBE0"/>
+    <SolidColorBrush x:Key="StrokeSoft" Color="#E6E8EC"/>
+    <SolidColorBrush x:Key="Fg0" Color="#1A1B1F"/>
+    <SolidColorBrush x:Key="Fg1" Color="#4A4C55"/>
+    <SolidColorBrush x:Key="Fg2" Color="#8A8C95"/>
+    <SolidColorBrush x:Key="Accent" Color="#22A06B"/>
+    <SolidColorBrush x:Key="AccentDim" Color="#8FD8B9"/>
+    <SolidColorBrush x:Key="AccentFg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Ok" Color="#22A06B"/>
+    <SolidColorBrush x:Key="Warn" Color="#C79530"/>
+    <SolidColorBrush x:Key="Err" Color="#D64545"/>
+    <SolidColorBrush x:Key="Info" Color="#2E8FC2"/>
+    <SolidColorBrush x:Key="ChipBg" Color="#EBEDEF"/>
+    <SolidColorBrush x:Key="NavActive" Color="#E4E5E8"/>
+    <SolidColorBrush x:Key="BtnBg" Color="#ECEDEF"/>
+    <SolidColorBrush x:Key="BtnHover" Color="#E0E2E6"/>
+    <SolidColorBrush x:Key="BtnPressed" Color="#F3F4F6"/>
+    <SolidColorBrush x:Key="PrimaryBtnBg" Color="#22A06B"/>
+    <SolidColorBrush x:Key="PrimaryBtnHover" Color="#2BB27A"/>
+    <SolidColorBrush x:Key="PrimaryBtnPressed" Color="#1C8F5D"/>
+    <SolidColorBrush x:Key="DangerBtnBg" Color="#D64545"/>
+    <SolidColorBrush x:Key="DangerBtnHover" Color="#E05555"/>
+    <SolidColorBrush x:Key="InputBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="InputFg" Color="#22242A"/>
+    <SolidColorBrush x:Key="ShadowColor" Color="#3A4653"/>
+</ResourceDictionary>

@@ -1,0 +1,173 @@
+<UserControl x:Class="ZapretLauncher.Ui.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:ZapretLauncher.Ui">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,4,4,10">
+
+            <!-- General -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="{Binding L[set.general]}" />
+                    <Separator Style="{StaticResource HLine}" />
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="200" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Style="{StaticResource Body}" VerticalAlignment="Center"
+                                   Text="{Binding L[set.language]}" />
+                        <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}"
+                                  SelectedIndex="{Binding LanguageIndex}">
+                            <ComboBoxItem Content="Русский" />
+                            <ComboBoxItem Content="English" />
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Install dir -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="{Binding L[set.installDir]}" />
+                    <Separator Style="{StaticResource HLine}" />
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}"
+                                 Text="{Binding InstallDir}" />
+                        <Button Grid.Column="1" Style="{StaticResource AppButton}" Margin="8,0,0,0"
+                                Content="{Binding L[install.browse]}" Click="OnBrowseInstallDir" />
+                        <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                                Content="{Binding L[str.gameFilter.apply]}" Click="OnSaveInstallDir" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0"
+                               Text="{Binding L[set.restartHint]}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Behavior -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="{Binding L[set.behavior]}" />
+                    <Separator Style="{StaticResource HLine}" />
+                    <StackPanel Margin="0,6">
+                        <StackPanel Orientation="Horizontal" Margin="0,5">
+                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding IsAutoStart}" />
+                            <TextBlock Style="{StaticResource Body}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding L[set.autostart]}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,5">
+                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding IsMinimizeToTray}" />
+                            <TextBlock Style="{StaticResource Body}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding L[set.tray]}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,5">
+                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding IsAutoCheckUpdates}" />
+                            <TextBlock Style="{StaticResource Body}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding L[set.autoCheck]}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,5">
+                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding IsAutoIpsetHostsUpdate}" />
+                            <TextBlock Style="{StaticResource Body}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding L[set.autoIpset]}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,5">
+                            <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding IsAutoDiagnostics}" />
+                            <TextBlock Style="{StaticResource Body}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Text="{Binding L[set.autoDiag]}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Updates -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="{Binding L[set.updates]}" />
+                    <Separator Style="{StaticResource HLine}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6">
+                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding IsBackupsEnabled}" />
+                        <TextBlock Style="{StaticResource Body}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                   Text="{Binding L[set.backups]}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,8" Text="{Binding BackupsHint}" />
+
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,4" Text="{Binding L[set.rollback]}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ListView Grid.Column="0" Style="{StaticResource AppListView}"
+                                  ItemContainerStyle="{StaticResource AppListViewItem}"
+                                  ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}"
+                                  MaxHeight="140" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Width="220" DisplayMemberBinding="{Binding Name}" />
+                                    <GridViewColumn Width="130" DisplayMemberBinding="{Binding TimeText}" />
+                                    <GridViewColumn Width="90" DisplayMemberBinding="{Binding SizeText}" />
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                        <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top">
+                            <Button Style="{StaticResource AppButton}" Margin="0,0,0,8"
+                                    Content="{Binding L[set.rollback.restore]}"
+                                    Command="{Binding RestoreBackupCmd}" />
+                            <Button Style="{StaticResource AppButton}"
+                                    Content="{Binding L[dash.action.folder]}"
+                                    Command="{Binding OpenBackupFolderCmd}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Test params -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="{Binding L[set.testParams]}" />
+                    <Separator Style="{StaticResource HLine}" />
+                    <Grid Margin="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="110" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Style="{StaticResource Body}" VerticalAlignment="Center"
+                                   Text="{Binding L[set.curlTimeout]}" />
+                        <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Text="{Binding CurlTimeout}" Margin="0,0,16,0" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource Body}" VerticalAlignment="Center"
+                                   Text="{Binding L[set.dpiTimeout]}" />
+                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Text="{Binding DpiTimeout}" Margin="0,0,16,0" />
+                        <TextBlock Grid.Column="4" Style="{StaticResource Body}" VerticalAlignment="Center"
+                                   Text="{Binding L[set.parallel]}" />
+                        <TextBox Grid.Column="5" Style="{StaticResource AppTextBox}" Text="{Binding MaxParallel}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Folders -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource H2}" Text="{Binding L[set.folders]}" />
+                    <Separator Style="{StaticResource HLine}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource AppButton}" Margin="0,0,8,0"
+                                Content="{Binding L[set.openInstall]}" Command="{Binding OpenInstallFolderCmd}" />
+                        <Button Style="{StaticResource AppButton}"
+                                Content="{Binding L[set.openData]}" Command="{Binding OpenDataFolderCmd}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,273 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Shell;
+using System.Windows.Threading;
+using ZapretLauncher.Core;
+
+namespace ZapretLauncher.Ui;
+
+public partial class MainWindow : Window
+{
+    private readonly MainViewModel _vm = new();
+    private readonly object[] _pages = new object[6];
+    private static readonly string[] PageKeys =
+    {
+        "nav.dashboard", "nav.strategies", "nav.tests", "nav.diagnostics", "nav.settings", "nav.logs",
+    };
+    private DispatcherTimer? _statusTimer;
+    private bool _startupPipelineStarted;
+
+    public MainWindow(bool startInTray)
+    {
+        InitializeComponent();
+        DataContext = _vm;
+        _vm.ConfirmAsync = ShowConfirmAsync;
+
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = 0,
+            ResizeBorderThickness = new Thickness(6),
+            GlassFrameThickness = new Thickness(-1),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = false,
+        });
+
+        ThemeManager.ApplyBackdrop(this);
+
+        _pages[0] = new DashboardPage();
+        _pages[1] = new StrategiesPage();
+        _pages[2] = new TestsPage();
+        _pages[3] = new DiagnosticsPage();
+        _pages[4] = new SettingsPage();
+        _pages[5] = new LogsPage();
+        PageHost.Content = _pages[0];
+
+        _vm.NavigateTo += idx =>
+        {
+            var rb = idx switch
+            {
+                1 => Nav1, 2 => Nav2, 3 => Nav3, 4 => Nav4, 5 => Nav5, _ => Nav0,
+            };
+            rb.IsChecked = true;
+        };
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        _vm.RefreshStatus();
+        UpdateHeaderChip();
+        _vm.LoadBackups();
+        _vm.LoadHistoryList();
+
+        _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _statusTimer.Tick += (_, _) =>
+        {
+            if (!_vm.IsBusy && !_vm.IsTesting)
+            {
+                _vm.RefreshStatus();
+                UpdateHeaderChip();
+            }
+        };
+        _statusTimer.Start();
+
+        Loc.LanguageChanged += UpdateThemeButton;
+        UpdateThemeButton();
+
+        if (!_startupPipelineStarted)
+        {
+            _startupPipelineStarted = true;
+            await RunStartupPipelineAsync();
+        }
+    }
+
+    private void UpdateThemeButton()
+    {
+        try
+        {
+            ThemeText.Text = Loc.Instance["set.theme"];
+            ThemeGlyph.Text = ThemeManager.CurrentTheme == "Dark" ? "\uE793" : "\uE706";
+        }
+        catch { }
+    }
+
+    private void UpdateHeaderChip()
+    {
+        try
+        {
+            SvcChipText.Text = $"{Loc.Instance["dash.service"]}: {_vm.ServiceStateText}";
+            SvcDot.Fill = (System.Windows.Media.Brush)FindResource(
+                _vm.Service.State == "running" ? "Ok" :
+                _vm.Service.State == "none" ? "Fg2" : "Warn");
+            PageTitle.Text = Loc.Instance[PageKeys[SelectedNav]];
+        }
+        catch { }
+    }
+
+    private int SelectedNav => int.TryParse((Nav0.IsChecked == true ? Nav0 : FindCheckedNav())?.Tag?.ToString(), out var i) ? i : 0;
+
+    private RadioButton? FindCheckedNav()
+    {
+        return Nav0.IsChecked == true ? Nav0 :
+               Nav1.IsChecked == true ? Nav1 :
+               Nav2.IsChecked == true ? Nav2 :
+               Nav3.IsChecked == true ? Nav3 :
+               Nav4.IsChecked == true ? Nav4 :
+               Nav5.IsChecked == true ? Nav5 : Nav0;
+    }
+
+    private void Nav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton rb && int.TryParse(rb.Tag?.ToString(), out var idx) && PageHost != null)
+        {
+            PageHost.Content = _pages[idx];
+            PageTitle.Text = Loc.Instance[PageKeys[idx]];
+        }
+    }
+
+    // ---- startup pipeline: setup → update → diagnostics ----
+
+    public async Task RunStartupPipelineAsync()
+    {
+        try
+        {
+            // 1. first-run setup
+            if (!Paths.IsInstalled && !AppSettings.Current.SetupCompleted)
+            {
+                var dlg = new SetupDialog { Owner = this };
+                var ok = dlg.ShowDialog() == true;
+                _vm.RefreshStatus();
+                UpdateHeaderChip();
+                if (ok && dlg.InstallServiceRequested && _vm.Strategies.Count > 0)
+                {
+                    await _vm.InstallServiceAsync(_vm.Strategies[0].FileName);
+                    UpdateHeaderChip();
+                }
+            }
+            else if (!Paths.IsInstalled)
+            {
+                _vm.StartupBanner = Loc.Instance["dash.notInstalled"];
+                _vm.StartupBannerVisible = true;
+                _vm.SetupNeeded = true;
+            }
+
+            // 2. update check (auto, with confirmation)
+            if (Paths.IsInstalled && AppSettings.Current.AutoCheckUpdates)
+            {
+                await _vm.CheckUpdatesAsync(manual: false);
+                UpdateHeaderChip();
+            }
+
+            // 3. silent diagnostics → only summary/warnings
+            if (AppSettings.Current.DiagnosticsOnStartup && Paths.IsInstalled)
+            {
+                var result = await Task.Run(() => DiagnosticsEngine.Run());
+                _vm.DiagResult = result;
+                var summary = Loc.Instance.T("diag.summary", result.Passed, result.Warnings, result.Errors);
+                Logger.Ok("diag.auto", Loc.Instance["diag.autorun"] + " · " + summary);
+                _vm.StartupBanner = Loc.Instance["diag.autorun"] + " · " + summary;
+                _vm.StartupBannerVisible = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("startup", ex);
+        }
+    }
+
+    // ---- confirm dialog bridge ----
+
+    private Task<bool> ShowConfirmAsync(string title, string message, string yesText, string noText)
+    {
+        var tcs = new TaskCompletionSource<bool>();
+        var dlg = new MessageDialog(title, message, yesText, noText) { Owner = this };
+        dlg.Closed += (_, _) => tcs.TrySetResult(dlg.Result);
+        dlg.ShowDialog();
+        return tcs.Task;
+    }
+
+    // ---- chrome ----
+
+    private void OnDragWindow(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is DependencyObject d)
+        {
+            // only background areas start a drag
+            if (d is System.Windows.Shapes.Shape || d is Border or TextBlock or Grid or StackPanel or Ellipse)
+            {
+                try { DragMove(); } catch { }
+            }
+        }
+    }
+
+    private void OnMinimize(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximize(object sender, RoutedEventArgs e)
+        => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnToggleTheme(object sender, RoutedEventArgs e)
+    {
+        ThemeManager.ToggleTheme();
+        UpdateThemeButton();
+        try
+        {
+            ThemeManager.ApplyBackdrop(this);
+            ThemeGlyph.Text = ThemeManager.CurrentTheme == "Dark" ? "\uE793" : "\uE706";
+        }
+        catch { }
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_vm.IsTesting)
+        {
+            var dlg = new MessageDialog(
+                Loc.Instance["dlg.confirm"],
+                Loc.Instance["tests.cancelled"] + "?",
+                Loc.Instance["dlg.yes"], Loc.Instance["dlg.no"])
+            { Owner = this };
+            if (dlg.ShowDialog() != true)
+            {
+                e.Cancel = true;
+                return;
+            }
+            _vm.RequestCancelTests();
+        }
+
+        if (AppSettings.Current.MinimizeToTray)
+        {
+            e.Cancel = true;
+            HideToTray();
+            return;
+        }
+
+        // full exit
+        _statusTimer?.Stop();
+        Application.Current.Shutdown();
+    }
+
+    public void HideToTray()
+    {
+        Hide();
+        ShowInTaskbar = false;
+        var app = App.Current as App;
+        app?.Tray?.OpenRequested += OnTrayOpen;
+    }
+
+    private void OnTrayOpen()
+    {
+        Show();
+        ShowInTaskbar = true;
+        WindowState = WindowState.Normal;
+        Activate();
+        var app = App.Current as App;
+        if (app?.Tray != null)
+            app.Tray.OpenRequested -= OnTrayOpen;
+        _vm.RefreshStatus();
+    }
+}
