@@ -52,7 +52,7 @@ public partial class LogsPage : UserControl
 
     private void OnEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (!_follow || e.Action != NotifyCollectionChangedAction.Insert) return;
+        if (!_follow || e.Action != NotifyCollectionChangedAction.Add) return;
         // newest entry is inserted at index 0 — keep the viewport pinned to it
         if (LogList.Items.Count > 0)
             LogList.ScrollIntoView(LogList.Items[0]);
