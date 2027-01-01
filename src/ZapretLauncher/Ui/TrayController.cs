@@ -29,7 +29,7 @@ public class TrayController : IDisposable
         var menu = new ContextMenuStrip();
 
         var openItem = new ToolStripMenuItem(Loc.Instance.T("tray.open"));
-        openItem.Font = new Font(openItem.Font, FontStyle.Bold);
+        openItem.Font = new Font(openItem.Font, System.Drawing.FontStyle.Bold);
         openItem.Click += (_, _) => OpenRequested?.Invoke();
         menu.Items.Add(openItem);
 

@@ -27,7 +27,7 @@ public partial class App : Application
 
         var window = new MainWindow(_startInTray);
         MainWindow = window;
-        if (!startInTray)
+        if (!_startInTray)
         {
             window.Show();
             window.Activate();

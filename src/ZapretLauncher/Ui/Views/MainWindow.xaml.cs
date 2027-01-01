@@ -193,7 +193,7 @@ public partial class MainWindow : Window
         if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is DependencyObject d)
         {
             // only background areas start a drag
-            if (d is System.Windows.Shapes.Shape || d is Border or TextBlock or Grid or StackPanel or Ellipse)
+            if (d is System.Windows.Shapes.Shape || d is Border or TextBlock or Grid or StackPanel)
             {
                 try { DragMove(); } catch { }
             }

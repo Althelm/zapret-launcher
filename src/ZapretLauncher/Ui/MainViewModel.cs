@@ -62,6 +62,9 @@ public class MainViewModel : ViewModelBase
     /// <summary>Navigation request from pages (e.g. "go to strategies").</summary>
     public event Action<int>? NavigateTo;
 
+    /// <summary>Trigger navigation to a page index from outside the class.</summary>
+    public void GoTo(int pageIndex) => NavigateTo?.Invoke(pageIndex);
+
     // ---- filter mode indices ----
     private static readonly string[] GfModes = { "disabled", "all", "tcp", "udp" };
     public int GameFilterIndex

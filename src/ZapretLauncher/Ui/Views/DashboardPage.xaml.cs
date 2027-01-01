@@ -29,6 +29,6 @@ public partial class DashboardPage : UserControl
 
     private void OnGoStrategies(object sender, RoutedEventArgs e)
     {
-        if (VM != null) VM.NavigateTo?.Invoke(1);
+        VM?.GoTo(1);
     }
 }
