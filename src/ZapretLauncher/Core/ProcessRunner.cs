@@ -14,7 +14,9 @@ public static class ProcessRunner
         public bool Ok => ExitCode == 0;
     }
 
-    /// <summary>OEM code page for console tools (sc/netsh/tasklist); safe fallback if cp866 is unavailable.</summary>
+    public const int DefaultTimeoutMs = 15000;
+
+    /// <summary>OEM code page for console tools; safe fallback if cp866 is unavailable.</summary>
     private static readonly Encoding OemEncoding = CreateOemEncoding();
 
     private static Encoding CreateOemEncoding()
@@ -30,7 +32,24 @@ public static class ProcessRunner
         }
     }
 
-    private static void Fill(ProcessStartInfo psi, string fileName, string args, string? workDir)
+    /// <summary>US-ASCII/OEM-variant codepage 437 — labels of sc/tasklist output
+    /// (STATE, RUNNING, BINARY_PATH_NAME...) are ASCII on any Windows locale.</summary>
+    private static readonly Encoding OemUs = CreateOemUs();
+
+    private static Encoding CreateOemUs()
+    {
+        try
+        {
+            Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            return Encoding.GetEncoding(437);
+        }
+        catch
+        {
+            return Encoding.ASCII;
+        }
+    }
+
+    private static void Fill(ProcessStartInfo psi, string fileName, string args, string? workDir, Encoding enc)
     {
         psi.FileName = fileName;
         psi.Arguments = args;
@@ -40,18 +59,15 @@ public static class ProcessRunner
         psi.WindowStyle = ProcessWindowStyle.Hidden;
         psi.RedirectStandardOutput = true;
         psi.RedirectStandardError = true;
-        psi.StandardOutputEncoding = OemEncoding;
-        psi.StandardErrorEncoding = OemEncoding;
+        psi.StandardOutputEncoding = enc;
+        psi.StandardErrorEncoding = enc;
     }
 
-    /// <summary>Run a tool (sc, netsh, taskkill, curl ...) hidden and capture output.</summary>
-    public static Task<Result> RunAsync(string fileName, string args, string? workDir = null, CancellationToken ct = default)
+    private static Task<Result> StartCore(ProcessStartInfo psi, CancellationToken ct)
     {
         var tcs = new TaskCompletionSource<Result>(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            var psi = new ProcessStartInfo();
-            Fill(psi, fileName, args, workDir);
             var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
             var sbOut = new StringBuilder();
             var sbErr = new StringBuilder();
@@ -82,12 +98,27 @@ public static class ProcessRunner
         return tcs.Task;
     }
 
+    /// <summary>Run a tool hidden and capture output (system OEM codepage, e.g. cp866 for ru).</summary>
+    public static Task<Result> RunAsync(string fileName, string args, string? workDir = null, CancellationToken ct = default)
+    {
+        var psi = new ProcessStartInfo();
+        Fill(psi, fileName, args, workDir, OemEncoding);
+        return StartCore(psi, ct);
+    }
+
+    /// <summary>Like RunAsync but decodes as cp437 — for tools whose labels we parse (sc, tasklist).</summary>
+    public static Task<Result> RunOemAsync(string fileName, string args, string? workDir = null, CancellationToken ct = default)
+    {
+        var psi = new ProcessStartInfo();
+        Fill(psi, fileName, args, workDir, OemUs);
+        return StartCore(psi, ct);
+    }
+
     public static async Task<Result> RunAsync(string fileName, string args, string? workDir, int timeoutMs, CancellationToken ct = default)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeoutMs);
         var run = RunAsync(fileName, args, workDir, cts.Token);
-        // watchdog: even if the process cannot be killed, never wait forever
         var finished = await Task.WhenAny(run, Task.Delay(timeoutMs + 3000, CancellationToken.None)).ConfigureAwait(false);
         if (finished != run)
         {
@@ -97,11 +128,73 @@ public static class ProcessRunner
         return await run.ConfigureAwait(false);
     }
 
-    /// <summary>Synchronous run with a hard timeout so hung tools never freeze the UI.</summary>
-    public const int DefaultTimeoutMs = 15000;
+    public static async Task<Result> RunOemAsync(string fileName, string args, string? workDir, int timeoutMs, CancellationToken ct = default)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(timeoutMs);
+        var run = RunOemAsync(fileName, args, workDir, cts.Token);
+        var finished = await Task.WhenAny(run, Task.Delay(timeoutMs + 3000, CancellationToken.None)).ConfigureAwait(false);
+        if (finished != run)
+        {
+            Logger.Warn("proc.timeout", $"{fileName} {args} did not exit within {timeoutMs} ms");
+            return new Result { ExitCode = -2, StdErr = $"timeout after {timeoutMs} ms (process could not be terminated)" };
+        }
+        return await run.ConfigureAwait(false);
+    }
 
     public static Result Run(string fileName, string args, string? workDir = null)
         => RunAsync(fileName, args, workDir, DefaultTimeoutMs).GetAwaiter().GetResult();
+
+    public static Result RunOem(string fileName, string args, string? workDir = null)
+        => RunOemAsync(fileName, args, workDir, DefaultTimeoutMs).GetAwaiter().GetResult();
+
+    // ---- structured helpers (locale-independent) ----
+
+    /// <summary>True if a process with the given image name exists (tasklist, cp437, timeout-guarded).</summary>
+    public static bool TasklistHas(string imageName)
+    {
+        try
+        {
+            var r = RunOem("tasklist", $"/FI \"IMAGENAME eq {imageName}\" /NH", null);
+            return r.Ok && r.StdOut.Contains(imageName, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>PID of the process with the given image name, or 0.</summary>
+    public static int TasklistPid(string imageName)
+    {
+        try
+        {
+            var r = RunOem("tasklist", $"/FI \"IMAGENAME eq {imageName}\" /NH /FO CSV", null);
+            if (!r.Ok) return 0;
+            foreach (var line in r.StdOut.Split('\n'))
+            {
+                if (!line.Contains(imageName, StringComparison.OrdinalIgnoreCase)) continue;
+                var parts = line.Split(',');
+                if (parts.Length > 1 && int.TryParse(parts[1].Trim('"'), out var pid)) return pid;
+            }
+        }
+        catch { }
+        return 0;
+    }
+
+    /// <summary>Full command line of a process by PID, or empty (wmic; deprecated but present on Win10/11).</summary>
+    public static string WmicCommandLine(int pid)
+    {
+        try
+        {
+            var r = RunOem("wmic", $"process where processid={pid} get commandline /format:list", null);
+            foreach (var line in r.StdOut.Split('\n'))
+            {
+                var t = line.Trim();
+                if (t.StartsWith("CommandLine=", StringComparison.OrdinalIgnoreCase))
+                    return t["CommandLine=".Length..];
+            }
+        }
+        catch { }
+        return "";
+    }
 
     public static void OpenFolder(string path)
     {

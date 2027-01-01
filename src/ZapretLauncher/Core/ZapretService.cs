@@ -35,28 +35,28 @@ public static class ZapretService
     public static ServiceStatus Query()
     {
         var st = new ServiceStatus();
-        var r = ProcessRunner.Run("sc", $"query {ServiceName}");
+        // cp437: STATE / RUNNING / STOPPED tokens are ASCII on any Windows locale
+        // (on ru-RW machines labels are localized, e.g. "СОСТОЯНИЕ", but values stay English)
+        var r = ProcessRunner.RunOem("sc", $"query {ServiceName}");
         if (!r.Ok)
         {
-            st.State = "none";
+            st.State = "none"; // 1060 = service does not exist
         }
         else
         {
             foreach (var line in r.StdOut.Split('\n'))
             {
-                if (line.Contains("STATE", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (line.Contains("RUNNING")) st.State = "running";
-                    else if (line.Contains("STOPPED")) st.State = "stopped";
-                    else if (line.Contains("START_PENDING")) st.State = "start_pending";
-                    else if (line.Contains("STOP_PENDING")) st.State = "stop_pending";
-                    else st.State = "unknown";
-                }
+                if (!line.Contains("STATE", StringComparison.OrdinalIgnoreCase)) continue;
+                if (line.Contains("RUNNING", StringComparison.OrdinalIgnoreCase)) st.State = "running";
+                else if (line.Contains("STOPPED", StringComparison.OrdinalIgnoreCase)) st.State = "stopped";
+                else if (line.Contains("START_PENDING", StringComparison.OrdinalIgnoreCase)) st.State = "start_pending";
+                else if (line.Contains("STOP_PENDING", StringComparison.OrdinalIgnoreCase)) st.State = "stop_pending";
+                else if (line.Contains("PAUSED", StringComparison.OrdinalIgnoreCase)) st.State = "stopped";
+                else st.State = "unknown";
             }
         }
 
-        var bin = QueryConfig();
-        st.BinPath = bin;
+        st.BinPath = QueryConfig();
         st.Strategy = ReadRegistryStrategy();
         st.WinwsRunning = ProcessExists("winws2.exe") || ProcessExists("winws.exe");
         return st;
@@ -64,7 +64,7 @@ public static class ZapretService
 
     public static string QueryConfig()
     {
-        var r = ProcessRunner.Run("sc", $"qc {ServiceName}");
+        var r = ProcessRunner.RunOem("sc", $"qc {ServiceName}");
         if (!r.Ok) return "";
         foreach (var line in r.StdOut.Split('\n'))
         {
@@ -98,11 +98,7 @@ public static class ZapretService
         catch (Exception ex) { Logger.Error("svc.registry", ex); }
     }
 
-    public static bool ProcessExists(string name)
-    {
-        var r = ProcessRunner.Run("tasklist", $"/FI \"IMAGENAME eq {name}\" /NH");
-        return r.Ok && r.StdOut.Contains(name, StringComparison.OrdinalIgnoreCase);
-    }
+    public static bool ProcessExists(string name) => ProcessRunner.TasklistHas(name);
 
     /// <summary>Port of service.bat install: parse bat, build args, sc create, registry strategy.</summary>
     public static bool Install(string strategyBatName)
@@ -172,26 +168,45 @@ public static class ZapretService
         }
     }
 
+    /// <summary>Starts the service only if it is not already running (avoids 1056 spam and WinDivert cleanup churn).</summary>
     public static bool Start()
     {
+        var state = Query().State;
+        if (state == "running") return true;
+
         var r = Run("sc", $"start {ServiceName}");
         if (!r.Ok)
         {
-            // service may have failed due to driver leftovers - retry once after cleanup
-            Run("sc", "delete WinDivert");
-            Run("sc", "delete WinDivert14");
-            r = Run("sc", $"start {ServiceName}");
+            // 1056 = already running (race); other failures: try leftover-driver cleanup once
+            if (r.ExitCode != 1056)
+            {
+                Run("sc", "delete WinDivert");
+                Run("sc", "delete WinDivert14");
+                r = Run("sc", $"start {ServiceName}");
+            }
         }
-        return r.Ok;
+        return r.Ok || Query().State == "running";
     }
 
+    /// <summary>Stops the service (net stop), verifies via QUERY, kills winws only if still alive.</summary>
     public static bool Stop()
     {
         Run("net", $"stop {ServiceName}");
-        var r = Run("sc", $"query {ServiceName}");
-        var stopped = r.Ok && r.StdOut.Contains("STOPPED", StringComparison.OrdinalIgnoreCase);
-        if (!stopped) ProcessRunner.KillWinws();
-        return true;
+        var state = Query().State;
+        if (state != "none" && state != "stopped")
+        {
+            Run("sc", $"stop {ServiceName}");
+            state = Query().State;
+        }
+        if (state != "none" && state != "stopped") ProcessRunner.KillWinws();
+        return Query().State is "stopped" or "none";
+    }
+
+    /// <summary>True when the zapret service exists (fast QUERY check).</summary>
+    public static bool ExistsQuick()
+    {
+        var r = ProcessRunner.RunOem("sc", $"query {ServiceName}");
+        return r.Ok;
     }
 
     /// <summary>Delete leftover WinDivert services that block winws2 start (upstream auto-fix).</summary>

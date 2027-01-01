@@ -28,7 +28,22 @@ public class MainViewModel : ViewModelBase
 
     // ---------- status ----------
     private ServiceStatus _service = new();
-    public ServiceStatus Service { get => _service; private set { Set(ref _service, value); OnPropertyChanged(nameof(ServiceStateText)); } }
+    public ServiceStatus Service
+    {
+        get => _service;
+        private set
+        {
+            Set(ref _service, value);
+            OnPropertyChanged(nameof(ServiceStateText));
+            OnPropertyChanged(nameof(ServiceRunningVisible));
+            OnPropertyChanged(nameof(ServiceNotRunningVisible));
+            OnPropertyChanged(nameof(IpsetModeText));
+        }
+    }
+
+    public Visibility ServiceRunningVisible => Service.State == "running" ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ServiceNotRunningVisible => Service.State == "running" ? Visibility.Collapsed : Visibility.Visible;
+    public string IpsetModeText => IpsetSwitch.Mode(Paths.InstallDir);
 
     public string ServiceStateText => Service.Exists ? L[Service.StateKey] : L["dash.service.none"];
     public string StrategyText => string.IsNullOrEmpty(Service.Strategy) ? L["dash.noStrategy"] : Service.Strategy;
@@ -346,6 +361,10 @@ public class MainViewModel : ViewModelBase
         }
     }
 
+    private bool _followLogs = true;
+    /// <summary>Auto-scroll the log list to the newest entry.</summary>
+    public bool FollowLogs { get => _followLogs; set => Set(ref _followLogs, value); }
+
     public IEnumerable<Logger.Entry> FilteredLogs
     {
         get
@@ -363,6 +382,51 @@ public class MainViewModel : ViewModelBase
     // ---------- commands ----------
 
     public RelayCommand RefreshStatusCmd { get; }
+    public AsyncRelayCommand UpdateScanCmd { get; }
+
+    private bool _isScanRunning;
+    public bool IsScanRunning { get => _isScanRunning; set { Set(ref _isScanRunning, value); OnPropertyChanged(nameof(ScanButtonEnabled)); } }
+    public bool ScanButtonEnabled => !_isScanRunning;
+
+    private string _scanResult = "";
+    public string ScanResult { get => _scanResult; set => Set(ref _scanResult, value); }
+
+    /// <summary>Quick online check: tries TLS connect to YouTube/Discord/Google edge targets.</summary>
+    public async Task UpdateScanAsync()
+    {
+        if (IsScanRunning) return;
+        IsScanRunning = true;
+        try
+        {
+            ScanResult = Loc.Instance["scan.checking"];
+            var ok = await Task.Run(async () =>
+            {
+                int good = 0, total = 0;
+                foreach (var host in new[] { "www.youtube.com", "discord.com", "www.google.com" })
+                {
+                    total++;
+                    try
+                    {
+                        using var client = new System.Net.Sockets.TcpClient();
+                        var connectTask = client.ConnectAsync(host, 443);
+                        var finished = await Task.WhenAny(connectTask, Task.Delay(2500)).ConfigureAwait(false);
+                        if (finished == connectTask && client.Connected) good++;
+                    }
+                    catch { }
+                }
+                return good;
+            });
+            var all = Loc.Instance["scan.online"];
+            var none = Loc.Instance["scan.offline"];
+            ScanResult = ok >= 2 ? string.Format(all, ok, 3) : string.Format(none, ok, 3);
+            Logger.Info("scan", $"online check: {ok}/3 endpoints reachable");
+        }
+        catch (Exception ex)
+        {
+            ScanResult = ex.Message;
+        }
+        finally { IsScanRunning = false; }
+    }
     public AsyncRelayCommand InstallServiceCmd { get; }
     public AsyncRelayCommand RemoveServiceCmd { get; }
     public AsyncRelayCommand StartServiceCmd { get; }
@@ -399,6 +463,7 @@ public class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         RefreshStatusCmd = new RelayCommand(_ => { RefreshStatus(); });
+        UpdateScanCmd = new AsyncRelayCommand(_ => UpdateScanAsync());
         InstallServiceCmd = new AsyncRelayCommand(_ => InstallServiceAsync(null));
         RemoveServiceCmd = new AsyncRelayCommand(_ => RemoveServiceAsync());
         StartServiceCmd = new AsyncRelayCommand(_ => Task.Run(() => { ZapretService.Start(); RefreshStatus(); }));
@@ -478,6 +543,7 @@ public class MainViewModel : ViewModelBase
             LoadStrategies();
             RefreshVersionLine();
             LoadBackups();
+            OnPropertyChanged(nameof(IpsetModeText));
         }
         catch (Exception ex)
         {

@@ -70,11 +70,16 @@ public static class WinAdmin
     {
         try
         {
-            var r = Run($"schtasks /Query /TN \"{TaskName}\"");
+            // cp437: "INFO: The scheduled task ... does not exist" / localized equivalents on ru
+            var r = ProcessRunner.RunOem("schtasks", $"/Query /TN \"{TaskName}\"");
             return r.Ok;
         }
         catch { return false; }
     }
+
+    /// <summary>Async variant so callers never block the UI thread on schtasks.</summary>
+    public static Task<bool> IsAutostartEnabledAsync()
+        => Task.Run(IsAutostartEnabled);
 
     private static ProcessRunner.Result Run(string cmd)
     {

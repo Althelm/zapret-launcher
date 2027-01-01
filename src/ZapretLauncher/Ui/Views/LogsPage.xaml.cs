@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,11 +11,14 @@ public partial class LogsPage : UserControl
 {
     private ICollectionView? _view;
     private MainViewModel? _vm;
+    private bool _follow = true;
+    private INotifyCollectionChanged? _subscribed;
 
     public LogsPage()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        Unloaded += (_, _) => Unsubscribe();
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -25,7 +29,33 @@ public partial class LogsPage : UserControl
             _view = CollectionViewSource.GetDefaultView(vm.Logs);
             LogList.ItemsSource = _view;
             vm.PropertyChanged += OnVmPropertyChanged;
+            Subscribe(vm.Logs);
         }
+    }
+
+    private void Subscribe(System.Collections.ObjectModel.ObservableCollection<Logger.Entry> entries)
+    {
+        if (ReferenceEquals(_subscribed, entries)) return;
+        Unsubscribe();
+        entries.CollectionChanged += OnEntriesChanged;
+        _subscribed = entries;
+    }
+
+    private void Unsubscribe()
+    {
+        if (_subscribed != null)
+        {
+            _subscribed.CollectionChanged -= OnEntriesChanged;
+            _subscribed = null;
+        }
+    }
+
+    private void OnEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (!_follow || e.Action != NotifyCollectionChangedAction.Insert) return;
+        // newest entry is inserted at index 0 — keep the viewport pinned to it
+        if (LogList.Items.Count > 0)
+            LogList.ScrollIntoView(LogList.Items[0]);
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -41,6 +71,10 @@ public partial class LogsPage : UserControl
                 _ => true,
             };
             _view.Refresh();
+        }
+        else if (e.PropertyName == nameof(MainViewModel.FollowLogs) && _vm != null)
+        {
+            _follow = _vm.FollowLogs;
         }
     }
 }

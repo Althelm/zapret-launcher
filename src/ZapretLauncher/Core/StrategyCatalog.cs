@@ -42,7 +42,13 @@ public static class StrategyCatalog
         return list;
     }
 
-    /// <summary>Extract raw winws2.exe arguments from a strategy bat (start line + ^ continuations).</summary>
+    /// <summary>
+    /// Extract raw winws2.exe arguments from a strategy bat.
+    /// Mirrors upstream service.bat exactly: its parser is `for /f "usebackq tokens=*"`
+    /// which SKIPS empty and ';' lines without ending the block, and a '^' at the end of
+    /// a (trimmed) line continues the command. Real upstream files contain empty lines
+    /// right after the start line, so naive first-empty-line parsers truncate the args.
+    /// </summary>
     public static string? ExtractRawArgs(string batPath)
     {
         try
@@ -53,32 +59,34 @@ public static class StrategyCatalog
             foreach (var raw in lines)
             {
                 var line = raw.TrimEnd('\r');
-                if (!capture && line.TrimStart().StartsWith("start", StringComparison.OrdinalIgnoreCase))
+                if (!capture)
                 {
-                    int idx = line.IndexOf("winws2.exe\"", StringComparison.OrdinalIgnoreCase);
+                    var t0 = line.Trim();
+                    // for /f skips empty and ';' lines
+                    if (t0.Length == 0 || t0.StartsWith(';')) continue;
+                    if (!t0.StartsWith("start", StringComparison.OrdinalIgnoreCase)) continue;
+                    int idx = t0.IndexOf("winws2.exe\"", StringComparison.OrdinalIgnoreCase);
                     if (idx < 0) continue;
-                    var tail = line[(idx + "winws2.exe\"".Length)..];
+                    var tail = t0[(idx + "winws2.exe\"".Length)..];
                     line = tail;
                     capture = true;
                 }
-                else if (!capture)
-                {
-                    continue;
-                }
-                if (!capture) continue;
 
-                if (line.EndsWith("^"))
+                var t = line.Trim();
+                if (t.Length == 0 || t.StartsWith(';'))
+                    continue; // for /f skips these; the ^ block continues
+
+                if (t.EndsWith("^"))
                 {
-                    line = line[..^1];
+                    args.Append(t[..^1].TrimEnd());
+                    args.Append(' ');
                 }
                 else
                 {
-                    args.Append(line);
+                    args.Append(t);
                     capture = false;
-                    continue; // last line of the command; note upstream appends this line too
+                    break; // command complete
                 }
-                args.Append(line);
-                args.Append(' ');
             }
             if (args.Length == 0) return null;
             var s = args.ToString().Trim();

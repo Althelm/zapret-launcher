@@ -23,6 +23,12 @@ public partial class MainWindow : Window
         CrashReporter.Log("ui.ctor", "begin");
         InitializeComponent();
         CrashReporter.Log("ui.ctor", "xaml parsed");
+        try
+        {
+            Icon = new System.Windows.Media.Imaging.BitmapImage(
+                new Uri("pack://application:,,,/ZapretLauncher;component/Assets/icon.png"));
+        }
+        catch (Exception ex) { CrashReporter.Report(ex, "ui.icon"); }
         DataContext = _vm;
         _vm.ConfirmAsync = ShowConfirmAsync;
 

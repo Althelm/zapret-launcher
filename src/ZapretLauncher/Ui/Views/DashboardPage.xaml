@@ -55,12 +55,15 @@
                         <TextBlock Style="{StaticResource Caption}" Text="{Binding L[dash.service]}" />
                         <TextBlock Style="{StaticResource H2}" Margin="0,6,0,10" Text="{Binding ServiceStateText}" />
                         <StackPanel Orientation="Horizontal">
-                            <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
+                            <!-- Start shows only when the service is NOT running; Stop only when it is -->
+                            <Button Style="{StaticResource PrimaryButton}" Padding="10,6" FontSize="12"
                                     Margin="0,0,8,0" Content="{Binding L[dash.action.start]}"
-                                    Command="{Binding StartServiceCmd}" />
+                                    Command="{Binding StartServiceCmd}"
+                                    Visibility="{Binding ServiceNotRunningVisible}" />
                             <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
                                     Margin="0,0,8,0" Content="{Binding L[dash.action.stop]}"
-                                    Command="{Binding StopServiceCmd}" />
+                                    Command="{Binding StopServiceCmd}"
+                                    Visibility="{Binding ServiceRunningVisible}" />
                             <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
                                     Content="{Binding L[dash.action.reinstall]}"
                                     Command="{Binding InstallServiceCmd}" />
@@ -68,7 +71,8 @@
                         <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
                                 HorizontalAlignment="Left" Margin="0,8,0,0"
                                 Content="{Binding L[dash.action.remove]}"
-                                Command="{Binding RemoveServiceCmd}" />
+                                Command="{Binding RemoveServiceCmd}"
+                                Visibility="{Binding ServiceNotRunningVisible}" />
                     </StackPanel>
                 </Border>
 
@@ -158,11 +162,31 @@
                 </Button>
             </UniformGrid>
 
-            <!-- diagnostics summary -->
-            <Border Style="{StaticResource Card}" Visibility="{Binding DiagHasItems}">
+            <!-- ipset mode + scan result + diagnostics summary -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12" Visibility="{Binding DiagHasItems}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="{Binding L[nav.diagnostics]}" />
                     <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="{Binding DiagSummaryText}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                   Text="{Binding L[dash.action.ipset]}" />
+                        <Button Grid.Column="1" Style="{StaticResource AppButton}" Padding="10,5" FontSize="12"
+                                Content="{Binding L[dash.action.checkUpdates]}"
+                                Command="{Binding UpdateScanCmd}"
+                                IsEnabled="{Binding ScanButtonEnabled}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="{Binding IpsetModeText}" />
+                    <Separator Style="{StaticResource HLine}" />
+                    <TextBlock Style="{StaticResource Body}" Text="{Binding ScanResult}" />
                 </StackPanel>
             </Border>
         </StackPanel>

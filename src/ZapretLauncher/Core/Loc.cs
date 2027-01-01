@@ -212,6 +212,12 @@ public sealed class Loc : INotifyPropertyChanged
         ["dlg.error"] = "Ошибка",
         ["dlg.info"] = "Информация",
 
+        ["scan.checking"] = "Проверка доступности…",
+        ["scan.online"] = "Доступны {0} из {1} проверенных сервисов — сеть работает",
+        ["scan.offline"] = "Доступны только {0} из {1} сервисов — вероятно, нужен zapret",
+        ["log.follow"] = "Автопрокрутка",
+        ["diag.ipsetMode"] = "Режим IPSet",
+
         ["status.ready"] = "Готово",
         ["status.busy"] = "Работаю...",
         ["common.close"] = "Закрыть",
@@ -405,6 +411,12 @@ public sealed class Loc : INotifyPropertyChanged
         ["dlg.confirm"] = "Confirmation",
         ["dlg.error"] = "Error",
         ["dlg.info"] = "Information",
+
+        ["scan.checking"] = "Checking availability…",
+        ["scan.online"] = "{0} of {1} checked services are reachable — network works",
+        ["scan.offline"] = "Only {0} of {1} services reachable — zapret is likely needed",
+        ["log.follow"] = "Auto-scroll",
+        ["diag.ipsetMode"] = "IPSet mode",
 
         ["status.ready"] = "Ready",
         ["status.busy"] = "Working...",

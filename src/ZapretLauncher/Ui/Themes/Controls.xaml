@@ -389,12 +389,20 @@
     <Style x:Key="AppListViewItem" TargetType="ListViewItem">
         <Setter Property="Foreground" Value="{DynamicResource Fg0}" />
         <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="Padding" Value="6,7" />
+        <Setter Property="Padding" Value="4,7" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListViewItem">
-                    <Border x:Name="bd" Background="Transparent" CornerRadius="7" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter />
+                    <!-- GridViewRowPresenter is mandatory: a plain ContentPresenter collapses
+                         GridView columns into item.ToString() -->
+                    <Border x:Name="bd" Background="Transparent" CornerRadius="7" SnapsToDevicePixels="True">
+                        <GridViewRowPresenter Content="{TemplateBinding Content}"
+                                              Columns="{TemplateBinding GridView.ColumnCollection}"
+                                              Margin="{TemplateBinding Padding}"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              TextElement.FontSize="{TemplateBinding FontSize}"
+                                              RecognizesAccessKey="True" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -463,5 +471,11 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="Height" Value="8" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>
