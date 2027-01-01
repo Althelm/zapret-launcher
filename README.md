@@ -37,7 +37,7 @@ CI: `.github/workflows/ci.yml` builds on every push (artifact `ZapretLauncher-wi
 
 ## Usage / Использование
 
-1. Run `ZapretLauncher.exe` (UAC prompt is expected — the app manages a Windows service).
+1. Download `ZapretLauncher-vX.Y.Z-win-x64.exe` from [Releases](../../releases) (a single self-contained exe — no installer needed) and run it (UAC prompt is expected — the app manages a Windows service).
 2. On first run choose the install folder — the latest zapret release is downloaded and extracted automatically.
 3. Pick a strategy on the **Strategies** page and press *Install as service*.
 4. **Tests** page: choose mode + scope and press *Run* — results-only UI with analytics and the best strategy.
