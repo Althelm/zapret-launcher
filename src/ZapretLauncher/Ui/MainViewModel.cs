@@ -652,7 +652,7 @@ public class MainViewModel : ViewModelBase
 
     private void ApplyGameFilter()
     {
-        if (!GameFilter.IsValidPortList(GfTcp) || !GameFilter.IsValidPortList(GfUdp))
+        if (!GameFilterSettings.IsValidPortList(GfTcp) || !GameFilterSettings.IsValidPortList(GfUdp))
         {
             StartupBanner = "Invalid port range (use e.g. 1024-65535)";
             StartupBannerVisible = true;
