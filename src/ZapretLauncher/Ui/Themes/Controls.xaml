@@ -401,8 +401,7 @@
                                               Columns="{TemplateBinding GridView.ColumnCollection}"
                                               Margin="{TemplateBinding Padding}"
                                               TextElement.Foreground="{TemplateBinding Foreground}"
-                                              TextElement.FontSize="{TemplateBinding FontSize}"
-                                              RecognizesAccessKey="True" />
+                                              TextElement.FontSize="{TemplateBinding FontSize}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
