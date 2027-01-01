@@ -41,7 +41,9 @@ public partial class App : Application
         MainWindow window;
         try
         {
+            CrashReporter.Log("startup", "window ctor begin");
             window = new MainWindow(_startInTray);
+            CrashReporter.Log("startup", "window ctor done");
             MainWindow = window;
             if (!_startInTray)
             {

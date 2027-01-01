@@ -20,7 +20,9 @@ public partial class MainWindow : Window
 
     public MainWindow(bool startInTray)
     {
+        CrashReporter.Log("ui.ctor", "begin");
         InitializeComponent();
+        CrashReporter.Log("ui.ctor", "xaml parsed");
         DataContext = _vm;
         _vm.ConfirmAsync = ShowConfirmAsync;
 
@@ -32,8 +34,10 @@ public partial class MainWindow : Window
             CornerRadius = new CornerRadius(0),
             UseAeroCaptionButtons = false,
         });
+        CrashReporter.Log("ui.ctor", "chrome ok");
 
         ThemeManager.ApplyBackdrop(this);
+        CrashReporter.Log("ui.ctor", "backdrop ok");
 
         _pages[0] = new DashboardPage();
         _pages[1] = new StrategiesPage();
@@ -51,22 +55,22 @@ public partial class MainWindow : Window
             };
             rb.IsChecked = true;
         };
+        CrashReporter.Log("ui.ctor", "done");
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         CrashReporter.Log("ui", "main window OnLoaded");
-        _vm.RefreshStatus();
         UpdateHeaderChip();
-        _vm.LoadBackups();
         _vm.LoadHistoryList();
+        _ = _vm.SyncAutostartStateAsync();
 
         _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        _statusTimer.Tick += (_, _) =>
+        _statusTimer.Tick += async (_, _) =>
         {
             if (!_vm.IsBusy && !_vm.IsTesting)
             {
-                _vm.RefreshStatus();
+                await _vm.RefreshStatusSafeAsync();
                 UpdateHeaderChip();
             }
         };
@@ -75,11 +79,23 @@ public partial class MainWindow : Window
         Loc.LanguageChanged += UpdateThemeButton;
         UpdateThemeButton();
 
+        // async status refresh: sc/tasklist never block the UI thread
+        try
+        {
+            await _vm.RefreshStatusSafeAsync();
+            UpdateHeaderChip();
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Report(ex, "ui.refresh-status");
+        }
+
         if (!_startupPipelineStarted)
         {
             _startupPipelineStarted = true;
             await RunStartupPipelineAsync();
         }
+        CrashReporter.Log("ui", "OnLoaded finished");
     }
 
     private void UpdateThemeButton()

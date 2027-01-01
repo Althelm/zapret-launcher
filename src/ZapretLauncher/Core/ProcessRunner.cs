@@ -86,7 +86,15 @@ public static class ProcessRunner
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeoutMs);
-        return await RunAsync(fileName, args, workDir, cts.Token);
+        var run = RunAsync(fileName, args, workDir, cts.Token);
+        // watchdog: even if the process cannot be killed, never wait forever
+        var finished = await Task.WhenAny(run, Task.Delay(timeoutMs + 3000, CancellationToken.None)).ConfigureAwait(false);
+        if (finished != run)
+        {
+            Logger.Warn("proc.timeout", $"{fileName} {args} did not exit within {timeoutMs} ms");
+            return new Result { ExitCode = -2, StdErr = $"timeout after {timeoutMs} ms (process could not be terminated)" };
+        }
+        return await run.ConfigureAwait(false);
     }
 
     /// <summary>Synchronous run with a hard timeout so hung tools never freeze the UI.</summary>

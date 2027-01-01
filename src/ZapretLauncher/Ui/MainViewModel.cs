@@ -137,12 +137,29 @@ public class MainViewModel : ViewModelBase
     private bool _isAutoStart;
     public bool IsAutoStart
     {
-        get => _isAutoStart;
+        get => AppSettings.Current.AutoStart;
         set
         {
             Set(ref _isAutoStart, value);
             ApplyAutostartSetting(value);
         }
+    }
+
+    /// <summary>Refreshes the autostart toggle from the real system state (async, no UI freeze).</summary>
+    public async Task SyncAutostartStateAsync()
+    {
+        try
+        {
+            var actual = await Task.Run(() => WinAdmin.IsAutostartEnabled());
+            if (AppSettings.Current.AutoStart != actual)
+            {
+                AppSettings.Current.AutoStart = actual;
+                AppSettings.Current.Save();
+            }
+            Set(ref _isAutoStart, actual);
+            OnPropertyChanged(nameof(IsAutoStart));
+        }
+        catch (Exception ex) { Logger.Warn("autostart.sync", ex.Message); }
     }
 
     public int CurlTimeout
@@ -370,7 +387,7 @@ public class MainViewModel : ViewModelBase
     public AsyncRelayCommand FixConflictsCmd { get; }
     public AsyncRelayCommand FixTimestampsCmd { get; }
     public AsyncRelayCommand FixDivertCmd { get; }
-    public RelayCommand ClearDiscordCmd { get; }
+    public AsyncRelayCommand ClearDiscordCmd { get; }
     public RelayCommand ToggleThemeCmd { get; }
     public RelayCommand OpenReportCmd { get; }
     public RelayCommand OpenReportFolderCmd { get; }
@@ -381,7 +398,6 @@ public class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
-        _isAutoStart = WinAdmin.IsAutostartEnabled();
         RefreshStatusCmd = new RelayCommand(_ => { RefreshStatus(); });
         InstallServiceCmd = new AsyncRelayCommand(_ => InstallServiceAsync(null));
         RemoveServiceCmd = new AsyncRelayCommand(_ => RemoveServiceAsync());
@@ -412,18 +428,19 @@ public class MainViewModel : ViewModelBase
             if (File.Exists(Paths.LogFile)) ProcessRunner.OpenFolder(Paths.DataDir);
         });
         FixConflictsCmd = new AsyncRelayCommand(_ => FixConflictsAsync());
-        FixTimestampsCmd = new AsyncRelayCommand(_ =>
+        FixTimestampsCmd = new AsyncRelayCommand(async _ =>
         {
-            bool ok = WinAdmin.EnableTcpTimestamps();
+            bool ok = await Task.Run(() => WinAdmin.EnableTcpTimestamps());
             Logger.Ok("diag.fix", $"tcp timestamps: {(ok ? "enabled" : "failed")}");
-            return RunDiagnosticsAsync(verbose: false);
+            await RunDiagnosticsAsync(verbose: false);
         });
-        FixDivertCmd = new AsyncRelayCommand(_ =>
+        FixDivertCmd = new AsyncRelayCommand(async _ =>
         {
-            ZapretService.FixWinDivertConflicts();
-            return RunDiagnosticsAsync(verbose: false);
+            await Task.Run(() => ZapretService.FixWinDivertConflicts());
+            await RunDiagnosticsAsync(verbose: false);
         });
-        ClearDiscordCmd = new RelayCommand(_ => DiagnosticsEngine.ClearDiscordCache());
+        ClearDiscordCmd = new AsyncRelayCommand(_ =>
+            Task.Run(() => DiagnosticsEngine.ClearDiscordCache()));
         ToggleThemeCmd = new RelayCommand(_ => { ThemeManager.ToggleTheme(); });
         OpenReportCmd = new RelayCommand(_ =>
         {
@@ -440,20 +457,36 @@ public class MainViewModel : ViewModelBase
 
     // ---------- status ----------
 
-    public void RefreshStatus()
+    /// <summary>Fire-and-forget refresh (safe from any thread; results land on the UI thread).</summary>
+    public void RefreshStatus() => _ = RefreshStatusSafeAsync();
+
+    private int _statusRefreshInFlight;
+
+    /// <summary>Async status refresh: all sc/tasklist calls run off the UI thread.</summary>
+    public async Task RefreshStatusSafeAsync()
     {
+        if (System.Threading.Interlocked.CompareExchange(ref _statusRefreshInFlight, 1, 0) != 0) return;
         try
         {
-            Service = ZapretService.Query();
-            LocalVersion = VersionHelper.LocalVersion(Paths.InstallDir);
+            var st = await Task.Run(() => ZapretService.Query());
+            var ver = await Task.Run(() => VersionHelper.LocalVersion(Paths.InstallDir));
+            Service = st;
+            LocalVersion = ver;
+            SetupNeeded = !Paths.IsInstalled;
             OnPropertyChanged(nameof(StrategyText));
             OnPropertyChanged(nameof(ServiceStateText));
-            SetupNeeded = !Paths.IsInstalled;
             LoadStrategies();
             RefreshVersionLine();
             LoadBackups();
         }
-        catch (Exception ex) { Logger.Error("status", ex); }
+        catch (Exception ex)
+        {
+            Logger.Error("status", ex);
+        }
+        finally
+        {
+            System.Threading.Interlocked.Exchange(ref _statusRefreshInFlight, 0);
+        }
     }
 
     private void RefreshVersionLine()
@@ -581,7 +614,7 @@ public class MainViewModel : ViewModelBase
             });
             try
             {
-                await ZapretUpdater.PerformUpdateAsync(RemoteVersion, progress);
+                await Task.Run(async () => await ZapretUpdater.PerformUpdateAsync(RemoteVersion, progress));
                 dlg.Finish(Loc.Instance.T("upd.done", RemoteVersion));
                 StartupBanner = Loc.Instance.T("upd.done", RemoteVersion);
                 StartupBannerVisible = true;
@@ -723,7 +756,8 @@ public class MainViewModel : ViewModelBase
             });
             var started = DateTime.Now;
             TestStatusText = Loc.Instance.T("status.busy");
-            var report = await TestEngine.RunAsync(TestKind, TestScope, selected, _testCts.Token, progress);
+            var report = await Task.Run(async () =>
+                await TestEngine.RunAsync(TestKind, TestScope, selected, _testCts.Token, progress));
             LastReport = report;
             foreach (var a in report.Analytics) Analytics.Add(a);
             TestProgress = 100;
