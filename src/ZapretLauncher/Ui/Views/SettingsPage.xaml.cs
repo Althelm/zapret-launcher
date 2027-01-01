@@ -5,7 +5,7 @@ using ZapretLauncher.Core;
 
 namespace ZapretLauncher.Ui;
 
-public partial class SettingsPage : UserControl
+public partial class SettingsPage : System.Windows.Controls.UserControl
 {
     public SettingsPage()
     {

@@ -25,4 +25,11 @@
     <Resource Include="Assets\icon.png" />
   </ItemGroup>
 
+  <!-- UseWindowsForms injects global usings for Forms/Drawing which clash with WPF types;
+       remove them (files that really need Forms import it explicitly). -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
 </Project>
