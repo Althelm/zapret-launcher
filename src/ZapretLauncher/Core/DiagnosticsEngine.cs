@@ -27,6 +27,8 @@ public class DiagnosticsResult
     public DateTime Started { get; set; } = DateTime.Now;
 }
 
+public delegate void AddDiagnostic(DiagSeverity sev, string ru, string en, string detail, string? fix);
+
 /// <summary>
 /// Native C# port of the service.bat diagnostics section (menu 12):
 /// BFE, proxy, TCP timestamps, conflicting AV/VPN software, Cyrillic paths,
@@ -211,35 +213,35 @@ public static class DiagnosticsEngine
         return res;
     }
 
-    private static void CheckProcessConflict(DiagnosticsResult res, Action<DiagSeverity, string, string, string, string?> add,
+    private static void CheckProcessConflict(DiagnosticsResult res, AddDiagnostic add,
         string processName, string label)
     {
         try
         {
             if (Process.GetProcessesByName(processName.Replace(".exe", "")).Length > 0)
                 add(DiagSeverity.Warn, $"Запущен процесс {processName} — возможен конфликт с zapret",
-                    $"Process {processName} is running — may conflict with zapret");
+                    $"Process {processName} is running — may conflict with zapret", "", null);
             else
-                add(DiagSeverity.Ok, $"{label}: конфликтов не найдено", $"{label}: no conflicts");
+                add(DiagSeverity.Ok, $"{label}: конфликтов не найдено", $"{label}: no conflicts", "", null);
         }
         catch { }
     }
 
-    private static void CheckServiceConflict(DiagnosticsResult res, Action<DiagSeverity, string, string, string, string?> add,
+    private static void CheckServiceConflict(DiagnosticsResult res, AddDiagnostic add,
         string serviceName, string label)
     {
         try
         {
             if (ServiceExists(serviceName))
                 add(DiagSeverity.Warn, $"Найдена служба «{serviceName}» — известный источник конфликтов",
-                    $"Service \"{serviceName}\" found — known conflict source");
+                    $"Service \"{serviceName}\" found — known conflict source", "", null);
             else
-                add(DiagSeverity.Ok, $"{label}: не установлен", $"{label}: not installed");
+                add(DiagSeverity.Ok, $"{label}: не установлен", $"{label}: not installed", "", null);
         }
         catch { }
     }
 
-    private static void CheckServiceLike(DiagnosticsResult res, Action<DiagSeverity, string, string, string, string?> add,
+    private static void CheckServiceLike(DiagnosticsResult res, AddDiagnostic add,
         string substring, string label)
     {
         try
@@ -251,9 +253,9 @@ public static class DiagnosticsEngine
                 .ToList() ?? new List<string>();
             if (hits.Count > 0)
                 add(DiagSeverity.Warn, $"Найдены службы «{string.Join(", ", hits.Take(3))}» — возможен конфликт",
-                    $"Services found: {string.Join(", ", hits.Take(3))} — possible conflict");
+                    $"Services found: {string.Join(", ", hits.Take(3))} — possible conflict", "", null);
             else
-                add(DiagSeverity.Ok, $"{label}: не обнаружен", $"{label}: not detected");
+                add(DiagSeverity.Ok, $"{label}: не обнаружен", $"{label}: not detected", "", null);
         }
         catch { }
     }

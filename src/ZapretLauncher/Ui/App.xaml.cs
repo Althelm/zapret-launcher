@@ -25,7 +25,7 @@ public partial class App : Application
         _tray = new TrayController();
         _tray.Initialize();
 
-        var window = new MainWindow(startInTray);
+        var window = new MainWindow(_startInTray);
         MainWindow = window;
         if (!startInTray)
         {
