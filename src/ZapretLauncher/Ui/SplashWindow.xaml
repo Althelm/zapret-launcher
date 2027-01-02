@@ -1,0 +1,81 @@
+<Window x:Class="ZapretLauncher.Ui.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="380" Height="520" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterScreen" Topmost="True"
+        Cursor="Hand" MouseLeftButtonDown="OnSkip">
+    <Grid>
+        <Border Width="356" Height="496" CornerRadius="28" Background="#141414"
+                BorderBrush="#22FFFFFF" BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock x:Name="SkipHint" Text="" FontSize="10.5"
+                   Foreground="#66FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                   Margin="0,0,0,10" Opacity="0" />
+        <Viewbox x:Name="Stage" Width="330" Height="452" Margin="0,0,0,24" Opacity="0">
+            <Grid Width="640" Height="1000">
+                <!-- animated door (vector geometry, brand v3) -->
+                <Grid x:Name="Door">
+                    <Grid.RenderTransform>
+                        <ScaleTransform x:Name="DoorScale" ScaleX="0.94" ScaleY="0.94" CenterX="320" CenterY="330" />
+                    </Grid.RenderTransform>
+
+                    <!-- ambient warm glow -->
+                    <Path Fill="#1CFFD98A">
+                        <Path.Data>
+                            <EllipseGeometry Center="364,250" RadiusX="300" RadiusY="330" />
+                        </Path.Data>
+                    </Path>
+
+                    <!-- soft rays -->
+                    <Path Data="M 340,220 L 596,96 L 610,168 Z" Fill="#1EFFE49A">
+                        <Path.Effect><BlurEffect Radius="30" /></Path.Effect>
+                    </Path>
+                    <Path Data="M 350,360 L 626,312 L 604,404 Z" Fill="#16FFE49A">
+                        <Path.Effect><BlurEffect Radius="30" /></Path.Effect>
+                    </Path>
+                    <Path Data="M 344,470 L 566,606 L 506,626 Z" Fill="#12FFE49A">
+                        <Path.Effect><BlurEffect Radius="30" /></Path.Effect>
+                    </Path>
+
+                    <!-- bright opening -->
+                    <Path Data="M 334.5,105.7 L 393.5,99.5 L 393.5,585.7 L 334.5,585.7 Z">
+                        <Path.Fill>
+                            <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                <GradientStop Color="#FFF8DE" Offset="0" />
+                                <GradientStop Color="#FFE9A8" Offset="0.38" />
+                                <GradientStop Color="#FFCB66" Offset="0.74" />
+                                <GradientStop Color="#E89430" Offset="1" />
+                            </LinearGradientBrush>
+                        </Path.Fill>
+                    </Path>
+
+                    <!-- right panel dissolving into transparency -->
+                    <Path Data="M 394.8,121.8 L 520.1,85.9 L 520.1,434.1 L 394.8,434.1 Z">
+                        <Path.Fill>
+                            <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                <GradientStop Color="#B71717" Offset="0" />
+                                <GradientStop Color="#9E1414" Offset="0.5" />
+                                <GradientStop Color="#00B71717" Offset="1" />
+                            </LinearGradientBrush>
+                        </Path.Fill>
+                    </Path>
+
+                    <!-- left panel swings open toward the hinge -->
+                    <Path Data="M 60.0,85.9 L 332.8,40.0 L 332.2,591.4 L 60.0,538.7 Z" Fill="#B71717">
+                        <Path.RenderTransform>
+                            <ScaleTransform x:Name="LeftPanel" ScaleX="1" ScaleY="1" CenterX="332.5" CenterY="315" />
+                        </Path.RenderTransform>
+                    </Path>
+
+                    <!-- lit inner edges -->
+                    <Path Data="M 328.8,42.5 L 332.8,40.0 L 332.2,591.4 L 328.2,590.0 Z" Fill="#2EFFE49A" />
+                    <Path Data="M 394.8,121.8 L 399.8,120.6 L 399.8,432.0 L 394.8,434.1 Z" Fill="#1EFFE49A" />
+                </Grid>
+
+                <!-- full lockup (door + ZAPRET + launcher) fades in over the animated door -->
+                <Image x:Name="FullLogo" Source="{DynamicResource LogoFull}" Opacity="0" />
+            </Grid>
+        </Viewbox>
+    </Grid>
+</Window>

@@ -1,0 +1,133 @@
+<UserControl x:Class="ZapretLauncher.Ui.StrategiesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:ZapretLauncher.Ui">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="360" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT: list -->
+        <Border Style="{StaticResource Card}" Grid.Column="0" Margin="0,0,12,0" Padding="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Style="{StaticResource Caption}" Margin="10,8,10,8"
+                           Text="{Binding L[str.list]}" />
+                <ListBox Grid.Row="1" Style="{StaticResource AppListBox}"
+                         ItemsSource="{Binding Strategies}"
+                         SelectedItem="{Binding SelectedStrategy}"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="4,2">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Fg0}" />
+                                    <TextBlock Text="  ★" FontSize="13" Foreground="{DynamicResource Accent}"
+                                               Visibility="{Binding IsCurrent, Converter={x:Static conv:BoolToVisibilityConverter.Instance}}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Summary}" FontSize="11" Margin="0,2,0,0"
+                                           Foreground="{DynamicResource Fg2}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <!-- RIGHT: details -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource H2}" Text="{Binding SelectedStrategy.DisplayName}" />
+                                <Border Style="{StaticResource Chip}" HorizontalAlignment="Left" Margin="0,8,0,0">
+                                    <TextBlock FontSize="11" Foreground="{DynamicResource Fg1}"
+                                               Text="{Binding SelectedStrategy.Category}" />
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                        Content="{Binding L[str.install]}"
+                                        Command="{Binding InstallStrategyCmd}" />
+                                <Button Style="{StaticResource AppButton}"
+                                        Content="{Binding L[str.copy]}"
+                                        Command="{Binding CopyArgsCmd}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,12,0,0"
+                                   Text="{Binding SelectedStrategy.Description}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,6"
+                                   Text="{Binding L[str.argsPreview]}" />
+                        <TextBox Style="{StaticResource AppTextBox}" IsReadOnly="True"
+                                 FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                 Text="{Binding SelectedArgsPreview, Mode=OneWay}"
+                                 TextWrapping="Wrap" MaxHeight="180"
+                                 VerticalScrollBarVisibility="Auto" />
+                    </StackPanel>
+                </Border>
+
+                <!-- filters -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="{Binding L[str.filters]}" />
+                        <Separator Style="{StaticResource HLine}" />
+
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,4" Text="{Binding L[str.gameFilter.mode]}" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="220" HorizontalAlignment="Left"
+                                  SelectedIndex="{Binding GameFilterIndex}">
+                            <ComboBoxItem Content="{Binding L[str.gf.disabled]}" />
+                            <ComboBoxItem Content="{Binding L[str.gf.all]}" />
+                            <ComboBoxItem Content="{Binding L[str.gf.tcp]}" />
+                            <ComboBoxItem Content="{Binding L[str.gf.udp]}" />
+                        </ComboBox>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Style="{StaticResource Body}" VerticalAlignment="Center"
+                                       Margin="0,0,8,0" Text="{Binding L[str.gameFilter.tcp]}" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Text="{Binding GfTcp}" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Body}" VerticalAlignment="Center"
+                                       Margin="12,0,8,0" Text="{Binding L[str.gameFilter.udp]}" />
+                            <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Text="{Binding GfUdp}" />
+                            <Button Grid.Column="5" Style="{StaticResource AppButton}"
+                                    Content="{Binding L[str.gameFilter.apply]}"
+                                    Command="{Binding ApplyGameFilterCmd}" />
+                        </Grid>
+
+                        <Separator Style="{StaticResource HLine}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,4" Text="{Binding L[str.ytws.mode]}" />
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox Style="{StaticResource AppComboBox}" Width="220"
+                                      SelectedIndex="{Binding YtWsIndex}">
+                                <ComboBoxItem Content="{Binding L[str.gf.disabled]}" />
+                                <ComboBoxItem Content="ws-fake" />
+                                <ComboBoxItem Content="ws-disorder" />
+                                <ComboBoxItem Content="ws-disorder2" />
+                            </ComboBox>
+                            <Button Style="{StaticResource AppButton}" Margin="12,0,0,0"
+                                    Content="{Binding L[str.gameFilter.apply]}"
+                                    Command="{Binding ApplyYtWsCmd}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
