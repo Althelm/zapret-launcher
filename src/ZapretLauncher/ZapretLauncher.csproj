@@ -15,8 +15,8 @@
     <ApplicationTitle>Zapret Launcher</ApplicationTitle>
     <Product>Zapret Launcher</Product>
     <Company>Zapret Launcher</Company>
-    <Version>1.4.0</Version>
-    <FileVersion>1.4.0.0</FileVersion>
+    <Version>1.4.1</Version>
+    <FileVersion>1.4.1.0</FileVersion>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
