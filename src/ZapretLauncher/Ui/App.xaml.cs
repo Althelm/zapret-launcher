@@ -45,16 +45,6 @@ public partial class App : Application
             window = new MainWindow(_startInTray);
             CrashReporter.Log("startup", "window ctor done");
             MainWindow = window;
-            if (!_startInTray)
-            {
-                window.Show();
-                window.Activate();
-            }
-            else
-            {
-                window.HideToTray();
-            }
-            CrashReporter.Log("startup", "main window ready");
         }
         catch (Exception ex)
         {
@@ -63,7 +53,6 @@ public partial class App : Application
             return;
         }
 
-        // 3. tray (non-fatal)
         try
         {
             _tray = new TrayController();
@@ -75,8 +64,41 @@ public partial class App : Application
             CrashReporter.Report(ex, "startup.tray");
         }
 
-        // 4. background startup pipeline: setup → update check → silent diagnostics
-        RunStartupPipelineSafe(window);
+        if (_startInTray)
+        {
+            window.HideToTray();
+            RunStartupPipelineSafe(window);
+            return;
+        }
+
+        // 3. splash: door opens → ZAPRET appears (~1.8 s, click to skip), then the main window
+        try
+        {
+            var splash = new SplashWindow();
+            splash.Closed += (_, _) =>
+            {
+                try
+                {
+                    window.Show();
+                    window.Activate();
+                    CrashReporter.Log("startup", "main window shown (after splash)");
+                    RunStartupPipelineSafe(window);
+                }
+                catch (Exception ex)
+                {
+                    CrashReporter.ShowFatal(ex, "startup.show-after-splash");
+                }
+            };
+            splash.Show();
+            splash.Activate();
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Report(ex, "startup.splash");
+            window.Show();
+            window.Activate();
+            RunStartupPipelineSafe(window);
+        }
     }
 
     private async void RunStartupPipelineSafe(MainWindow window)

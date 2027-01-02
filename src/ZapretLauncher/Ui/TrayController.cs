@@ -92,13 +92,11 @@ public class TrayController : IDisposable
     {
         try
         {
-            var uri = new Uri("pack://application:,,,/Assets/icon.png");
-            var resource = System.Windows.Application.GetResourceStream(uri);
+            // multi-resolution .ico gives crisp tray glyphs at 16/32 px
+            var resource = System.Windows.Application.GetResourceStream(
+                new Uri("pack://application:,,,/ZapretLauncher;component/Assets/icon.ico"));
             if (resource != null)
-            {
-                using var bmp = new Bitmap(resource.Stream);
-                return Icon.FromHandle(bmp.GetHicon());
-            }
+                return new Icon(resource.Stream);
         }
         catch { }
         try { return Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? "app.exe") ?? SystemIcons.Application; }

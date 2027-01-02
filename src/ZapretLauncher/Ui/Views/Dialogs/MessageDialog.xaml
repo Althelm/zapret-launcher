@@ -6,7 +6,7 @@
         WindowStyle="None" Background="Transparent"
         FontFamily="{StaticResource AppFont}">
     <Border Background="{DynamicResource CardBgSolid}" BorderBrush="{DynamicResource Stroke}"
-            BorderThickness="1" CornerRadius="14" Margin="12" Padding="22">
+            BorderThickness="1" CornerRadius="14" Padding="22">
         <StackPanel>
             <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="IconGlyph" Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="20"

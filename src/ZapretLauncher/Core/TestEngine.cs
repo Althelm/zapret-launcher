@@ -303,7 +303,6 @@ public static class TestEngine
         var rep = new TestReport { Started = DateTime.Now, Mode = kind };
         var p = progress ?? new Progress<TestProgress>(_ => { });
         var installDir = Paths.InstallDir;
-        var binDir = Paths.BinDir;
         rep.ZapretVersion = VersionHelper.LocalVersion(installDir);
 
         if (kind == TestKind.DiagnosticsOnly)
@@ -344,9 +343,6 @@ public static class TestEngine
         if (configs.Count == 0)
             throw new InvalidOperationException("no strategies matched the selected scope");
 
-        var gf = GameFilterSettings.Load(installDir);
-        var yws = YouTubeWsSettings.Load(installDir);
-
         // DPI suite + payload
         List<DpiTarget> dpiTargets = new();
         string payloadFile = "";
@@ -359,13 +355,17 @@ public static class TestEngine
             await File.WriteAllBytesAsync(payloadFile, payload, ct);
         }
 
-        var hadService = ZapretService.Query().Exists;
+        // upstream test script parity: it NEVER deletes the service (that would leave the
+        // WinDivert driver "marked for deletion" and every later winws2 start would fail).
+        // It only stops running instances and restores them afterwards.
+        var serviceWasRunning = ZapretService.Query().State == "running";
         var strategy = ZapretService.ReadRegistryStrategy();
 
         IpsetSwitch.BeginTestMode(installDir);
         try
         {
-            if (hadService) ZapretService.RemoveAll();
+            if (serviceWasRunning) { try { ZapretService.Stop(); } catch { } }
+            ProcessRunner.KillWinws();
 
             int done = 0;
             foreach (var cfg in configs)
@@ -379,24 +379,24 @@ public static class TestEngine
                     Config = cfgName,
                 });
 
-                var raw = StrategyCatalog.ExtractRawArgs(Path.Combine(installDir, cfg));
-                if (raw == null) { done++; continue; }
-                var args = StrategyCatalog.Substitute(raw, "", gf, yws);
-
                 Process? proc = null;
                 try
                 {
+                    // upstream parity: the config bat itself is launched via cmd /c with the
+                    // install dir as CWD — it sets %BIN%/%LISTS%/%LUA% and cd's into bin/,
+                    // exactly like test zapret.ps1 does. Launching winws2.exe directly with
+                    // substituted args misses those steps and breaks some strategies.
                     var psi = new ProcessStartInfo
                     {
-                        FileName = Paths.WinwsExe,
-                        Arguments = args,
-                        WorkingDirectory = binDir,
+                        FileName = "cmd.exe",
+                        Arguments = $"/c \"{Path.Combine(installDir, cfg)}\"",
+                        WorkingDirectory = installDir,
                         UseShellExecute = false,
                         CreateNoWindow = true,
                         WindowStyle = ProcessWindowStyle.Hidden,
                     };
                     proc = Process.Start(psi);
-                    if (proc == null || !WaitReady(proc, 5000))
+                    if (!WaitReady(5000))
                     {
                         Logger.Warn("tests", $"strategy {cfgName}: winws2 did not start");
                         continue;
@@ -432,7 +432,7 @@ public static class TestEngine
         {
             ProcessRunner.KillWinws();
             IpsetSwitch.EndTestMode(installDir);
-            if (hadService)
+            if (serviceWasRunning)
             {
                 try
                 {
@@ -451,16 +451,27 @@ public static class TestEngine
         }
     }
 
-    private static bool WaitReady(Process proc, int ms)
+    /// <summary>Waits for the winws2 process to appear (mirrors Wait-WinwsReady: full 5 s poll).</summary>
+    private static bool WaitReady(int ms)
     {
         var sw = Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < ms)
         {
-            if (proc.HasExited) return false;
-            if (sw.ElapsedMilliseconds > 400) return !proc.HasExited;
-            Thread.Sleep(150);
+            var running = false;
+            foreach (var name in new[] { "winws2", "winws" })
+            {
+                try { if (Process.GetProcessesByName(name).Length > 0) { running = true; break; } }
+                catch { }
+            }
+            if (running)
+            {
+                // small settle delay like upstream (Start-Sleep 300ms after detection)
+                Thread.Sleep(300);
+                return true;
+            }
+            Thread.Sleep(200);
         }
-        return !proc.HasExited;
+        return false;
     }
 
     private static async Task RunStandardSuite(TestReport rep, string cfgName, List<TestTarget> targets, CancellationToken ct)

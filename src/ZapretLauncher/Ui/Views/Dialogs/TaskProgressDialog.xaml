@@ -7,7 +7,7 @@
         FontFamily="{StaticResource AppFont}"
         Closing="OnClosing">
     <Border Background="{DynamicResource CardBgSolid}" BorderBrush="{DynamicResource Stroke}"
-            BorderThickness="1" CornerRadius="14" Margin="12" Padding="22">
+            BorderThickness="1" CornerRadius="14" Padding="22">
         <StackPanel>
             <TextBlock x:Name="TitleText" Style="{StaticResource H2}" Text="Working..." />
             <ProgressBar x:Name="Bar" Style="{StaticResource AppProgressBar}" Margin="0,16,0,0"

@@ -8,7 +8,7 @@
         FontFamily="{StaticResource AppFont}"
         Closing="OnClosing">
     <Border Background="{DynamicResource CardBgSolid}" BorderBrush="{DynamicResource Stroke}"
-            BorderThickness="1" CornerRadius="16" Margin="14" Padding="24">
+            BorderThickness="1" CornerRadius="16" Padding="24">
         <StackPanel>
             <StackPanel Orientation="Horizontal">
                 <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource Accent}">

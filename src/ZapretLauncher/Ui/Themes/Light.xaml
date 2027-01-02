@@ -17,8 +17,8 @@
     <SolidColorBrush x:Key="Fg0" Color="#1A1B1F"/>
     <SolidColorBrush x:Key="Fg1" Color="#4A4C55"/>
     <SolidColorBrush x:Key="Fg2" Color="#8A8C95"/>
-    <SolidColorBrush x:Key="Accent" Color="#22A06B"/>
-    <SolidColorBrush x:Key="AccentDim" Color="#8FD8B9"/>
+    <SolidColorBrush x:Key="Accent" Color="#C42424"/>
+    <SolidColorBrush x:Key="AccentDim" Color="#E8A9A9"/>
     <SolidColorBrush x:Key="AccentFg" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Ok" Color="#22A06B"/>
     <SolidColorBrush x:Key="Warn" Color="#C79530"/>
@@ -29,9 +29,9 @@
     <SolidColorBrush x:Key="BtnBg" Color="#ECEDEF"/>
     <SolidColorBrush x:Key="BtnHover" Color="#E0E2E6"/>
     <SolidColorBrush x:Key="BtnPressed" Color="#F3F4F6"/>
-    <SolidColorBrush x:Key="PrimaryBtnBg" Color="#22A06B"/>
-    <SolidColorBrush x:Key="PrimaryBtnHover" Color="#2BB27A"/>
-    <SolidColorBrush x:Key="PrimaryBtnPressed" Color="#1C8F5D"/>
+    <SolidColorBrush x:Key="PrimaryBtnBg" Color="#C42424"/>
+    <SolidColorBrush x:Key="PrimaryBtnHover" Color="#D63333"/>
+    <SolidColorBrush x:Key="PrimaryBtnPressed" Color="#A81C1C"/>
     <SolidColorBrush x:Key="DangerBtnBg" Color="#D64545"/>
     <SolidColorBrush x:Key="DangerBtnHover" Color="#E05555"/>
     <SolidColorBrush x:Key="InputBg" Color="#FFFFFF"/>

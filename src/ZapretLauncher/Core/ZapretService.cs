@@ -121,6 +121,8 @@ public static class ZapretService
 
             var gf = GameFilterSettings.Load(dir);
             var yws = YouTubeWsSettings.Load(dir);
+            // upstream parity: service.bat calls :tcp_enable before creating the service
+            try { WinAdmin.EnableTcpTimestamps(); } catch { }
             var args = StrategyCatalog.BuildServiceArgs(raw, gf, yws);
             var winws = Paths.WinwsExe;
             var binPathValue = $"\"{winws}\" {args}";

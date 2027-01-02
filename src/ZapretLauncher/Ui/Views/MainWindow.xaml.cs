@@ -25,10 +25,16 @@ public partial class MainWindow : Window
         CrashReporter.Log("ui.ctor", "xaml parsed");
         try
         {
-            Icon = new System.Windows.Media.Imaging.BitmapImage(
-                new Uri("pack://application:,,,/ZapretLauncher;component/Assets/icon.png"));
+            Icon = System.Windows.Media.Imaging.BitmapFrame.Create(
+                System.Windows.Application.GetResourceStream(
+                    new Uri("pack://application:,,,/ZapretLauncher;component/Assets/icon.ico")).Stream);
         }
         catch (Exception ex) { CrashReporter.Report(ex, "ui.icon"); }
+
+        // toast bubbles: subscribe the overlay and bind the host list
+        _toasts.Attach();
+        ToastHost.ItemsSource = _toasts.Items;
+
         DataContext = _vm;
         _vm.ConfirmAsync = ShowConfirmAsync;
 
@@ -67,6 +73,7 @@ public partial class MainWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         CrashReporter.Log("ui", "main window OnLoaded");
+        AllowScreenshots();
         UpdateHeaderChip();
         _vm.LoadHistoryList();
         _ = _vm.SyncAutostartStateAsync();
@@ -103,6 +110,22 @@ public partial class MainWindow : Window
         }
         CrashReporter.Log("ui", "OnLoaded finished");
     }
+
+    /// <summary>Explicitly allows screenshots / screen capture of the window (WDA_NONE).</summary>
+    private void AllowScreenshots()
+    {
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).EnsureHandle();
+            SetWindowDisplayAffinity(hwnd, WdaNone);
+        }
+        catch (Exception ex) { CrashReporter.Report(ex, "ui.display-affinity"); }
+    }
+
+    private const uint WdaNone = 0x00000000;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
 
     private void UpdateThemeButton()
     {

@@ -466,14 +466,35 @@ public class MainViewModel : ViewModelBase
         UpdateScanCmd = new AsyncRelayCommand(_ => UpdateScanAsync());
         InstallServiceCmd = new AsyncRelayCommand(_ => InstallServiceAsync(null));
         RemoveServiceCmd = new AsyncRelayCommand(_ => RemoveServiceAsync());
-        StartServiceCmd = new AsyncRelayCommand(_ => Task.Run(() => { ZapretService.Start(); RefreshStatus(); }));
-        StopServiceCmd = new AsyncRelayCommand(_ => Task.Run(() => { ZapretService.Stop(); RefreshStatus(); }));
+        StartServiceCmd = new AsyncRelayCommand(async _ =>
+        {
+            var ok = await Task.Run(() => ZapretService.Start());
+            RefreshStatus();
+            if (ok) ToastService.Success(Loc.Instance["toast.started"]);
+            else ToastService.Error(Loc.Instance.T("toast.startFailed", ZapretService.Query().State));
+        });
+        StopServiceCmd = new AsyncRelayCommand(async _ =>
+        {
+            await Task.Run(() => ZapretService.Stop());
+            RefreshStatus();
+            ToastService.Success(Loc.Instance["toast.stopped"]);
+        });
         CheckUpdatesCmd = new AsyncRelayCommand(_ => CheckUpdatesAsync(manual: true));
         ApplyUpdateCmd = new AsyncRelayCommand(_ => PerformUpdateAsync());
         UpdateIpsetCmd = new AsyncRelayCommand(_ =>
         {
             StatusText = "IPSet...";
-            return ZapretUpdater.UpdateIpsetAsync().ContinueWith(_ => { RefreshStatus(); StatusText = ""; }, TaskScheduler.FromCurrentSynchronizationContext());
+            bool ok = await ZapretUpdater.UpdateIpsetAsync();
+            RefreshStatus();
+            StatusText = "";
+            if (ok)
+            {
+                long kb = 0;
+                try { kb = new FileInfo(Path.Combine(Paths.TempDir, "ipset-all.txt")).Length / 1024; } catch { }
+                ToastService.Success(Loc.Instance.T("toast.ipset", kb));
+            }
+            else ToastService.Error(Loc.Instance.T("toast.ipsetFail", "network"));
+            return;
         });
         CheckHostsCmd = new AsyncRelayCommand(_ => CheckHostsAsync());
         OpenInstallFolderCmd = new RelayCommand(_ => ProcessRunner.OpenFolder(Paths.InstallDir));
@@ -497,15 +518,21 @@ public class MainViewModel : ViewModelBase
         {
             bool ok = await Task.Run(() => WinAdmin.EnableTcpTimestamps());
             Logger.Ok("diag.fix", $"tcp timestamps: {(ok ? "enabled" : "failed")}");
+            ToastService.Show(ok ? Loc.Instance["toast.tcpFixed"] : Loc.Instance["toast.tcpFail"],
+                ok ? ToastKind.Success : ToastKind.Error);
             await RunDiagnosticsAsync(verbose: false);
         });
         FixDivertCmd = new AsyncRelayCommand(async _ =>
         {
-            await Task.Run(() => ZapretService.FixWinDivertConflicts());
+            int n = await Task.Run(() => ZapretService.FixWinDivertConflicts());
+            if (n > 0) ToastService.Success(Loc.Instance.T("toast.divert", n));
             await RunDiagnosticsAsync(verbose: false);
         });
-        ClearDiscordCmd = new AsyncRelayCommand(_ =>
-            Task.Run(() => DiagnosticsEngine.ClearDiscordCache()));
+        ClearDiscordCmd = new AsyncRelayCommand(async _ =>
+        {
+            int n = await Task.Run(() => DiagnosticsEngine.ClearDiscordCache());
+            ToastService.Success(Loc.Instance.T("toast.discord", n));
+        });
         ToggleThemeCmd = new RelayCommand(_ => { ThemeManager.ToggleTheme(); });
         OpenReportCmd = new RelayCommand(_ =>
         {
@@ -604,6 +631,7 @@ public class MainViewModel : ViewModelBase
             Logger.Ok("ui", Loc.Instance.T("str.installed", Path.GetFileNameWithoutExtension(bat)));
             StartupBanner = Loc.Instance.T("str.installed", Path.GetFileNameWithoutExtension(bat));
             StartupBannerVisible = true;
+            ToastService.Success(Loc.Instance.T("toast.installed", Path.GetFileNameWithoutExtension(bat)));
         }
         finally
         {
@@ -623,6 +651,7 @@ public class MainViewModel : ViewModelBase
         try
         {
             await Task.Run(() => ZapretService.RemoveAll());
+            ToastService.Success(Loc.Instance["toast.removed"]);
         }
         finally { IsBusy = false; }
         RefreshStatus();
@@ -870,6 +899,8 @@ public class MainViewModel : ViewModelBase
         StartupBanner = ok ? "Backup restored" : "Restore failed (see logs)";
         StartupBannerVisible = true;
         RefreshStatus();
+        ToastService.Show(ok ? Loc.Instance.T("toast.backupRestored", SelectedBackup.Name) : "Restore failed (see logs)",
+            ok ? ToastKind.Success : ToastKind.Error);
     }
 
     public void SaveInstallDir()
@@ -890,5 +921,8 @@ public class MainViewModel : ViewModelBase
         AppSettings.Current.Save();
         bool ok = WinAdmin.SetAutostart(enabled);
         Logger.Ok("settings", $"autostart {(enabled ? "enabled" : "disabled")}: {(ok ? "ok" : "failed")}");
+        ToastService.Show(ok ? Loc.Instance[enabled ? "toast.autostartOn" : "toast.autostartOff"]
+                             : Loc.Instance.T("toast.startFailed", "schtasks"),
+            ok ? ToastKind.Success : ToastKind.Error);
     }
 }

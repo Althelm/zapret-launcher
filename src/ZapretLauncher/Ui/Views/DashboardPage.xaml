@@ -53,26 +53,26 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Caption}" Text="{Binding L[dash.service]}" />
-                        <TextBlock Style="{StaticResource H2}" Margin="0,6,0,10" Text="{Binding ServiceStateText}" />
-                        <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource H2}" Margin="0,6,0,10" Text="{Binding ServiceStateText}"
+                                   TextWrapping="Wrap" />
+                        <WrapPanel>
                             <!-- Start shows only when the service is NOT running; Stop only when it is -->
-                            <Button Style="{StaticResource PrimaryButton}" Padding="10,6" FontSize="12"
-                                    Margin="0,0,8,0" Content="{Binding L[dash.action.start]}"
+                            <Button Style="{StaticResource PrimaryButton}" Padding="9,5" FontSize="11.5"
+                                    Margin="0,0,6,6" Content="{Binding L[dash.action.start]}"
                                     Command="{Binding StartServiceCmd}"
                                     Visibility="{Binding ServiceNotRunningVisible}" />
-                            <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
-                                    Margin="0,0,8,0" Content="{Binding L[dash.action.stop]}"
+                            <Button Style="{StaticResource AppButton}" Padding="9,5" FontSize="11.5"
+                                    Margin="0,0,6,6" Content="{Binding L[dash.action.stop]}"
                                     Command="{Binding StopServiceCmd}"
                                     Visibility="{Binding ServiceRunningVisible}" />
-                            <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
-                                    Content="{Binding L[dash.action.reinstall]}"
+                            <Button Style="{StaticResource AppButton}" Padding="9,5" FontSize="11.5"
+                                    Margin="0,0,6,6" Content="{Binding L[dash.action.reinstall]}"
                                     Command="{Binding InstallServiceCmd}" />
-                        </StackPanel>
-                        <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
-                                HorizontalAlignment="Left" Margin="0,8,0,0"
-                                Content="{Binding L[dash.action.remove]}"
-                                Command="{Binding RemoveServiceCmd}"
-                                Visibility="{Binding ServiceNotRunningVisible}" />
+                            <Button Style="{StaticResource AppButton}" Padding="9,5" FontSize="11.5"
+                                    Margin="0,0,0,6" Content="{Binding L[dash.action.remove]}"
+                                    Command="{Binding RemoveServiceCmd}"
+                                    Visibility="{Binding ServiceNotRunningVisible}" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
@@ -91,14 +91,14 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource Caption}" Text="{Binding L[dash.version]}" />
                         <TextBlock Style="{StaticResource H2}" Margin="0,6,0,10" Text="{Binding VersionLine}" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
-                                    Margin="0,0,8,0" Content="{Binding L[dash.action.checkUpdates]}"
+                        <WrapPanel>
+                            <Button Style="{StaticResource AppButton}" Padding="9,5" FontSize="11.5"
+                                    Margin="0,0,6,6" Content="{Binding L[dash.action.checkUpdates]}"
                                     Command="{Binding CheckUpdatesCmd}" />
-                            <Button Style="{StaticResource AppButton}" Padding="10,6" FontSize="12"
+                            <Button Style="{StaticResource AppButton}" Padding="9,5" FontSize="11.5"
                                     Content="{Binding L[dash.action.folder]}"
                                     Command="{Binding OpenInstallFolderCmd}" />
-                        </StackPanel>
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
             </UniformGrid>

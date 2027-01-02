@@ -15,8 +15,9 @@
     <ApplicationTitle>Zapret Launcher</ApplicationTitle>
     <Product>Zapret Launcher</Product>
     <Company>Zapret Launcher</Company>
-    <Version>1.1.1</Version>
-    <FileVersion>1.1.1.0</FileVersion>
+    <Version>1.2.0</Version>
+    <FileVersion>1.2.0.0</FileVersion>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
@@ -26,7 +27,8 @@
 
   <ItemGroup>
     <Resource Include="Assets\icon.png" />
-    <Resource Include="Assets\logo_full.png" />
+    <Resource Include="Assets\icon.ico" />
+    <Resource Include="Assets\splash.wav" />
   </ItemGroup>
 
   <!-- UseWindowsForms injects global usings for Forms/Drawing which clash with WPF types;
