@@ -847,6 +847,11 @@ public class MainViewModel : ViewModelBase
             {
                 TestProgress = p.Percent;
                 TestStatusText = p.Message;
+                if (p.Analytics != null)
+                {
+                    Analytics.Clear();
+                    foreach (var a in p.Analytics) Analytics.Add(a);
+                }
             });
             var started = DateTime.Now;
             TestStatusText = Loc.Instance.T("status.busy");
@@ -864,6 +869,9 @@ public class MainViewModel : ViewModelBase
         catch (OperationCanceledException)
         {
             TestStatusText = Loc.Instance.T("tests.cancelled");
+            ToastService.Success(Loc.Instance["tests.cancelled"] + " — " + Loc.Instance["tests.restoreDone"]);
+            await RefreshStatusSafeAsync();
+            LoadHistoryList();
         }
         catch (Exception ex)
         {

@@ -24,10 +24,11 @@
                     <Path Data="M 615,135.08 L 615,694 L 296.65,694 L 296.65,135.08 Z">
                         <Path.Fill>
                             <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                                <GradientStop Color="#AE1212" Offset="0" />
-                                <GradientStop Color="#690909" Offset="0.26" />
-                                <GradientStop Color="#170101" Offset="0.74" />
-                                <GradientStop Color="#050000" Offset="1" />
+                                <GradientStop Color="#B71717" Offset="0" />
+                                <GradientStop Color="#7A1010" Offset="0.30" />
+                                <GradientStop Color="#3A0808" Offset="0.58" />
+                                <GradientStop Color="#1A0202" Offset="0.78" />
+                                <GradientStop Color="#00000000" Offset="0.94" />
                             </LinearGradientBrush>
                         </Path.Fill>
                     </Path>

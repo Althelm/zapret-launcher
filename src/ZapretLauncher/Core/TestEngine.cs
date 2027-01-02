@@ -16,6 +16,8 @@ public class TestProgress
     public string Message { get; set; } = "";
     public int Percent { get; set; }
     public string? Config { get; set; }
+    /// <summary>Live analytics snapshot (rows rebuilt after each finished strategy).</summary>
+    public List<TestAnalyticsRow>? Analytics { get; set; }
 }
 
 public class TestDetailRow
@@ -407,6 +409,17 @@ public static class TestEngine
 
                     if (kind == TestKind.Full || kind == TestKind.Dpi)
                         await RunDpiSuite(rep, cfgName, dpiTargets, payloadFile, ct);
+
+                    // live analytics: rows rebuilt after every finished strategy
+                    ct.ThrowIfCancellationRequested();
+                    BuildAnalytics(rep);
+                    p.Report(new TestProgress
+                    {
+                        Message = Loc.Instance.T("tests.running", cfgName, done + 1, configs.Count),
+                        Percent = (done + 1) * 100 / Math.Max(1, configs.Count),
+                        Config = cfgName,
+                        Analytics = rep.Analytics.ToList(),
+                    });
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex)

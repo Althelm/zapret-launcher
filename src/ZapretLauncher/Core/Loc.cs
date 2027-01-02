@@ -130,6 +130,7 @@ public sealed class Loc : INotifyPropertyChanged
         ["tests.running"] = "Идёт тестирование: {0} ({1}/{2})",
         ["tests.finished"] = "Тесты завершены за {0}",
         ["tests.cancelled"] = "Тестирование отменено",
+        ["tests.restoreDone"] = "сценарий восстановлен",
         ["tests.best"] = "Лучшая стратегия",
         ["tests.analytics"] = "Аналитика",
         ["tests.details"] = "Детали по целям",
@@ -152,7 +153,7 @@ public sealed class Loc : INotifyPropertyChanged
         ["tests.col.status"] = "Статус",
         ["tests.needCurl"] = "curl.exe не найден в системе. Установите curl или добавьте его в PATH.",
         ["tests.history.empty"] = "История пуста — запустите первый прогон.",
-        ["tests.confirmService"] = "Для тестов служба zapret будет временно остановлена и удалена, а после тестов восстановлена автоматически. Продолжить?",
+        ["tests.confirmService"] = "Для тестов служба zapret будет временно остановлена, а после тестов — автоматически восстановлена и запущена. Если служба не была установлена, ничего с ней не произойдёт. Продолжить?",
 
         ["diag.title"] = "Диагностика окружения",
         ["diag.desc"] = "Проверка условий работы zapret: службы, прокси, конфликтующего ПО, hosts и DNS-over-HTTPS.",
@@ -351,6 +352,7 @@ public sealed class Loc : INotifyPropertyChanged
         ["tests.running"] = "Testing: {0} ({1}/{2})",
         ["tests.finished"] = "Tests finished in {0}",
         ["tests.cancelled"] = "Testing cancelled",
+        ["tests.restoreDone"] = "scenario restored",
         ["tests.best"] = "Best strategy",
         ["tests.analytics"] = "Analytics",
         ["tests.details"] = "Per-target details",
@@ -373,7 +375,7 @@ public sealed class Loc : INotifyPropertyChanged
         ["tests.col.status"] = "Status",
         ["tests.needCurl"] = "curl.exe was not found. Install curl or add it to PATH.",
         ["tests.history.empty"] = "History is empty — run your first pass.",
-        ["tests.confirmService"] = "For testing, the zapret service will be temporarily stopped and removed, then restored automatically afterwards. Continue?",
+        ["tests.confirmService"] = "For testing, the zapret service will be temporarily stopped, then automatically restored and started afterwards. If no service was installed, nothing will happen to it. Continue?",
 
         ["diag.title"] = "Environment diagnostics",
         ["diag.desc"] = "Checks zapret prerequisites: services, proxy, conflicting software, hosts and DNS-over-HTTPS.",
