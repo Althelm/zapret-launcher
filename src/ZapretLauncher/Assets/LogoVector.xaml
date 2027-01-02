@@ -6,6 +6,7 @@
 
     <!-- Full lockup: door + ZAPRET + launcher -->
     <DrawingImage x:Key="LogoFull">
+        <DrawingImage.Drawing>
         <DrawingGroup>
             <GeometryDrawing Geometry="M 0,0 L 296.65,135.08 L 296.65,694 L 0,589.58 Z">
                 <GeometryDrawing.Brush>
@@ -43,10 +44,12 @@
                 </GeometryDrawing.Geometry>
             </GeometryDrawing>
         </DrawingGroup>
+        </DrawingImage.Drawing>
     </DrawingImage>
 
     <!-- Door only (no text) for small surfaces -->
     <DrawingImage x:Key="LogoDoor">
+        <DrawingImage.Drawing>
         <DrawingGroup>
             <GeometryDrawing Geometry="M 0,0 L 296.65,135.08 L 296.65,694 L 0,589.58 Z">
                 <GeometryDrawing.Brush>
@@ -64,5 +67,6 @@
                 </GeometryDrawing.Brush>
             </GeometryDrawing>
         </DrawingGroup>
+        </DrawingImage.Drawing>
     </DrawingImage>
 </ResourceDictionary>
