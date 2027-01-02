@@ -6,6 +6,9 @@
         WindowStartupLocation="CenterScreen" Topmost="True"
         Cursor="Hand" MouseLeftButtonDown="OnSkip">
     <Grid>
+        <Border Width="340" Height="376" CornerRadius="28" Background="#141414"
+                BorderBrush="#22FFFFFF" BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Center" />
         <TextBlock x:Name="SkipHint" Text="" FontSize="10.5"
                    Foreground="#66FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                    Margin="0,0,0,10" Opacity="0" />
