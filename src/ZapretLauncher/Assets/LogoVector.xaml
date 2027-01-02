@@ -23,9 +23,6 @@
             </GeometryDrawing>
             <!-- soft light rays spilling from the opening (blurred) -->
             <DrawingGroup>
-                <DrawingGroup.Effect>
-                    <BlurEffect Radius="30" />
-                </DrawingGroup.Effect>
                 <GeometryDrawing Geometry="M 340,220 L 596,96 L 610,168 Z" Brush="#1EFFE49A" />
                 <GeometryDrawing Geometry="M 350,360 L 626,312 L 604,404 Z" Brush="#16FFE49A" />
                 <GeometryDrawing Geometry="M 344,470 L 566,606 L 506,626 Z" Brush="#12FFE49A" />
@@ -80,9 +77,6 @@
                     </GeometryDrawing>
                     <!-- soft light rays spilling from the opening (blurred) -->
                     <DrawingGroup>
-                        <DrawingGroup.Effect>
-                            <BlurEffect Radius="30" />
-                        </DrawingGroup.Effect>
                         <GeometryDrawing Geometry="M 340,220 L 596,96 L 610,168 Z" Brush="#1EFFE49A" />
                         <GeometryDrawing Geometry="M 350,360 L 626,312 L 604,404 Z" Brush="#16FFE49A" />
                         <GeometryDrawing Geometry="M 344,470 L 566,606 L 506,626 Z" Brush="#12FFE49A" />
