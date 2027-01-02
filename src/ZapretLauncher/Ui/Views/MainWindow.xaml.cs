@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     };
     private DispatcherTimer? _statusTimer;
     private bool _startupPipelineStarted;
+    private readonly ToastOverlay _toasts = new();
 
     public MainWindow(bool startInTray)
     {
