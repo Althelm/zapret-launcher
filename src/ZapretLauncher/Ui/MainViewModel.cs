@@ -481,7 +481,7 @@ public class MainViewModel : ViewModelBase
         });
         CheckUpdatesCmd = new AsyncRelayCommand(_ => CheckUpdatesAsync(manual: true));
         ApplyUpdateCmd = new AsyncRelayCommand(_ => PerformUpdateAsync());
-        UpdateIpsetCmd = new AsyncRelayCommand(_ =>
+        UpdateIpsetCmd = new AsyncRelayCommand(async _ =>
         {
             StatusText = "IPSet...";
             bool ok = await ZapretUpdater.UpdateIpsetAsync();
@@ -494,7 +494,6 @@ public class MainViewModel : ViewModelBase
                 ToastService.Success(Loc.Instance.T("toast.ipset", kb));
             }
             else ToastService.Error(Loc.Instance.T("toast.ipsetFail", "network"));
-            return;
         });
         CheckHostsCmd = new AsyncRelayCommand(_ => CheckHostsAsync());
         OpenInstallFolderCmd = new RelayCommand(_ => ProcessRunner.OpenFolder(Paths.InstallDir));
