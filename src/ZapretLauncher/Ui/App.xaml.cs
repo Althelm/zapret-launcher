@@ -37,6 +37,23 @@ public partial class App : Application
             CrashReporter.Report(ex, "startup.settings");
         }
 
+        // 1b. vector brand assets: Assets/ lives at project root while App.xaml is in Ui/,
+        // so the merged-dictionary Source must be an ABSOLUTE pack URI (loaded in code and
+        // guarded — a missing logo must never prevent the UI from starting)
+        try
+        {
+            var logo = new ResourceDictionary
+            {
+                Source = new Uri("pack://application:,,,/ZapretLauncher;component/Assets/LogoVector.xaml", UriKind.Absolute),
+            };
+            Resources.MergedDictionaries.Add(logo);
+            CrashReporter.Log("startup", $"logo vectors loaded ({logo.Count} entries)");
+        }
+        catch (Exception ex)
+        {
+            CrashReporter.Report(ex, "startup.logo");
+        }
+
         // 2. main window FIRST so the user always sees UI (tray may fail below)
         MainWindow window;
         try

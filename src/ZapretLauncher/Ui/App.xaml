@@ -7,7 +7,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Controls.xaml" />
                 <ResourceDictionary Source="Themes/Dark.xaml" />
-                <ResourceDictionary Source="Assets/LogoVector.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <FontFamily x:Key="AppFont">Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI</FontFamily>

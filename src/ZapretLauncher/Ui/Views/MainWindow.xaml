@@ -28,7 +28,7 @@
 
                 <!-- App identity: red-door logo from the brand PDF -->
                 <StackPanel Grid.Row="0" Margin="18,18,14,10">
-                    <Image Source="{StaticResource LogoFull}" Width="64" Height="72"
+                    <Image Source="{DynamicResource LogoFull}" Width="64" Height="72"
                            HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="Zapret Launcher" FontSize="14" FontWeight="SemiBold" Margin="0,10,0,0"
                                Foreground="{DynamicResource Fg0}" />

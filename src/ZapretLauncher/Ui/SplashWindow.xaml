@@ -33,7 +33,7 @@
                     </Path>
                 </Grid>
                 <!-- full lockup (door + ZAPRET + launcher) fades in over the animated door -->
-                <Image x:Name="FullLogo" Source="{StaticResource LogoFull}" Opacity="0" />
+                <Image x:Name="FullLogo" Source="{DynamicResource LogoFull}" Opacity="0" />
             </Grid>
         </Viewbox>
     </Grid>
